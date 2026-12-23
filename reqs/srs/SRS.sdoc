@@ -1,0 +1,101 @@
+[DOCUMENT]
+TITLE: Periscope System Requirements
+
+[TEXT]
+STATEMENT: >>>
+Periscope is a graphical debugger for firmware of the NXP DEVKIT-MPC5744P board running in the e200 fork of QEMU. These system requirements state what the whole product does for the user. Software requirements in SSS refine them.
+<<<
+
+[REQUIREMENT]
+UID: SRS-001
+TITLE: LLDB as the debugging engine
+STATEMENT: >>>
+Periscope shall use LLVM's LLDB from the e200 toolchain as its only debugging engine.
+<<<
+RATIONALE: >>>
+The firmware is built with clang; LLDB is the LLVM debugger that reads its DWARF.
+<<<
+
+[REQUIREMENT]
+UID: SRS-002
+TITLE: Graphical interface
+STATEMENT: >>>
+Periscope shall present a native graphical interface built with egui.
+<<<
+
+[REQUIREMENT]
+UID: SRS-003
+TITLE: Open a build folder
+STATEMENT: >>>
+Periscope shall open a firmware build folder and find in it the ELF image, the linker map and the source files.
+<<<
+
+[REQUIREMENT]
+UID: SRS-004
+TITLE: Run the board in QEMU
+STATEMENT: >>>
+Periscope shall start the board model in qemu-system-ppc as a child process, halted, with a gdb-remote port, when the user presses Run.
+<<<
+
+[REQUIREMENT]
+UID: SRS-005
+TITLE: Attach to a SocketCAN interface
+STATEMENT: >>>
+Periscope shall let the user bind the board's CAN bus to a host SocketCAN interface before Run.
+<<<
+
+[REQUIREMENT]
+UID: SRS-006
+TITLE: Source-level debugging
+STATEMENT: >>>
+Periscope shall show the source line where the target stopped next to the execution controls, and update it on every stop.
+<<<
+
+[REQUIREMENT]
+UID: SRS-007
+TITLE: Breakpoints
+STATEMENT: >>>
+Periscope shall let the user set and clear software breakpoints on source lines.
+<<<
+
+[REQUIREMENT]
+UID: SRS-008
+TITLE: Standard debugger keys
+STATEMENT: >>>
+Periscope shall bind F5 continue, Shift+F5 stop, F9 toggle breakpoint, F10 step over, F11 step into, Shift+F11 step out and F12 instruction step.
+<<<
+
+[REQUIREMENT]
+UID: SRS-009
+TITLE: Inspection tabs
+STATEMENT: >>>
+Periscope shall show disassembly, registers, memory, locals and watches, call stack and an LLDB console, each in its own tab.
+<<<
+
+[REQUIREMENT]
+UID: SRS-010
+TITLE: Source path remapping
+STATEMENT: >>>
+Periscope shall remap source paths recorded in the debug information to paths on the host.
+<<<
+
+[REQUIREMENT]
+UID: SRS-011
+TITLE: Per-project persistence
+STATEMENT: >>>
+Periscope shall save breakpoints, the CAN interface, QEMU options and path maps per build folder, and restore them when the folder is opened again.
+<<<
+
+[REQUIREMENT]
+UID: SRS-012
+TITLE: Debian package
+STATEMENT: >>>
+Periscope shall be distributed as a Debian package that installs into /opt/e200-toolchain.
+<<<
+
+[REQUIREMENT]
+UID: SRS-013
+TITLE: Diagnosable failure
+STATEMENT: >>>
+Periscope shall report a missing tool, a failed QEMU start or an LLDB error to the user with the underlying message, and shall not exit.
+<<<
