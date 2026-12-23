@@ -331,7 +331,7 @@
       js-collapsible_list="list"
       class="toc"
       id="toc"
-      data-js-draggable-list><li data-nodeid="148e48429afa43a3a76deac0cef04602">
+      data-js-draggable-list><li data-nodeid="230b5652553841a29e64d9a5d1e8a9c0">
         <a
           href="#IRS-001"
           anchor="IRS-001"
@@ -340,7 +340,7 @@
           <span class="toc-section-number">
             1
           </span>LLDB executable
-            </a></li><li data-nodeid="e29f73523ee74599b4b3ec9e297f3f09">
+            </a></li><li data-nodeid="f569caeb0c8d4261b28b3dea1d8d441a">
         <a
           href="#IRS-002"
           anchor="IRS-002"
@@ -349,7 +349,7 @@
           <span class="toc-section-number">
             2
           </span>LLDB command echo
-            </a></li><li data-nodeid="67b5155ac18a42b1b843a722c4d724fd">
+            </a></li><li data-nodeid="0cd7d59656964a12be560407ac1a82ba">
         <a
           href="#IRS-003"
           anchor="IRS-003"
@@ -358,7 +358,7 @@
           <span class="toc-section-number">
             3
           </span>LLDB stop report
-            </a></li><li data-nodeid="ca732ddf62574b689a5ae9da1a3841a8">
+            </a></li><li data-nodeid="76d386b5bcab41ea9f1dd90370146f37">
         <a
           href="#IRS-004"
           anchor="IRS-004"
@@ -367,7 +367,7 @@
           <span class="toc-section-number">
             4
           </span>LLDB settings at start
-            </a></li><li data-nodeid="7274a20881d9482fb9a431cb721d3343">
+            </a></li><li data-nodeid="cb2ace6fdddf4de49e2d3b5757a50b70">
         <a
           href="#IRS-010"
           anchor="IRS-010"
@@ -376,7 +376,7 @@
           <span class="toc-section-number">
             5
           </span>QEMU executable
-            </a></li><li data-nodeid="a81f615c32394994be84153cd995bb88">
+            </a></li><li data-nodeid="269f095b6a7a46da8ae576d1de91ff23">
         <a
           href="#IRS-011"
           anchor="IRS-011"
@@ -385,7 +385,7 @@
           <span class="toc-section-number">
             6
           </span>QEMU gdb stub
-            </a></li><li data-nodeid="038f98ccb50d4fed99f056eeb26cdc3b">
+            </a></li><li data-nodeid="46f90e4803f74aa488c8568c630c6420">
         <a
           href="#IRS-012"
           anchor="IRS-012"
@@ -394,7 +394,7 @@
           <span class="toc-section-number">
             7
           </span>QEMU CAN objects
-            </a></li><li data-nodeid="69e143d1cb7c4c78a2c5bc8fddef2169">
+            </a></li><li data-nodeid="b133af2a809d4392a3ad4136dd126790">
         <a
           href="#IRS-020"
           anchor="IRS-020"
@@ -403,7 +403,7 @@
           <span class="toc-section-number">
             8
           </span>Settings file format
-            </a></li><li data-nodeid="4bf55d075a5249de9eb043b6c64f43d6">
+            </a></li><li data-nodeid="62237384d1ea44c7bd7f801e33335d60">
         <a
           href="#IRS-030"
           anchor="IRS-030"
@@ -562,8 +562,8 @@
 
     
     <sdoc-anchor
-  id="d7a5abfde8f2491a89f41b8b262ecd62"
-  data-anchor="d7a5abfde8f2491a89f41b8b262ecd62"
+  id="decb089b779b49f7b80e158a5242cdcf"
+  data-anchor="decb089b779b49f7b80e158a5242cdcf"
   node-role="requirement"
   
   
@@ -897,7 +897,7 @@
     <sdoc-node-field
       data-field-label="statement"
     ><sdoc-autogen><div class="document">
-<p>Periscope shall run TOOLCHAIN/bin/powerpc-unknown-eabi-lldb with standard input, and standard output and standard error joined into one pipe. TOOLCHAIN defaults to /opt/e200-toolchain and is configurable.</p>
+<p>Periscope shall run TOOLCHAIN/bin/powerpc-unknown-eabi-lldb in its asynchronous pipe mode with standard input, and standard output and standard error joined into one pipe. TOOLCHAIN defaults to /opt/e200-toolchain and is configurable.</p>
 </div>
 </sdoc-autogen></sdoc-node-field>
     
@@ -1427,7 +1427,7 @@
     <sdoc-node-field
       data-field-label="statement"
     ><sdoc-autogen><div class="document">
-<p>After every stop the software shall parse the file, line, function and address of frame 0 from LLDB's output, open that file and highlight that line.</p>
+<p>After every stop the software shall run thread backtrace, parse the file, line, function and address of frame 0 from its output, open that file and highlight that line. The stop report itself is used only as a state signal, because LLDB may print it with a stale frame.</p>
 </div>
 </sdoc-autogen></sdoc-node-field>
     
@@ -1584,7 +1584,7 @@
     <sdoc-node-field
       data-field-label="statement"
     ><sdoc-autogen><div class="document">
-<p>Periscope relies on LLDB stop reports containing a line of the form &quot;frame #0: 0xADDR MODULE`FUNCTION[ + OFFSET] at <a class="reference external" href="FILE:LINE[:COLUMN">FILE:LINE[:COLUMN</a>]&quot;.</p>
+<p>Periscope relies on LLDB printing &quot;Process N resuming&quot;, &quot;Process N stopped&quot; and &quot;Process N exited&quot; asynchronously, and on thread backtrace printing frames of the form &quot;frame #K: 0xADDR MODULE`FUNCTION[(ARGS)][ + OFFSET][ at <a class="reference external" href="FILE:LINE[:COLUMN">FILE:LINE[:COLUMN</a>]]&quot;.</p>
 </div>
 </sdoc-autogen></sdoc-node-field>
     

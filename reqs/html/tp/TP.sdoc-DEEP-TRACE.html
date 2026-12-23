@@ -333,7 +333,7 @@
       js-collapsible_list="list"
       class="toc"
       id="toc"
-      data-js-draggable-list><li data-nodeid="03de8a903d97480182a9cd7183622e1a">
+      data-js-draggable-list><li data-nodeid="67fa0a24bf6540d0ba1f28e0dbe5318f">
         <a
           href="#TP-001"
           anchor="TP-001"
@@ -342,7 +342,7 @@
           <span class="toc-section-number">
             1
           </span>Build folder scan
-            </a></li><li data-nodeid="ea20dc370715485da017bd340f055a24">
+            </a></li><li data-nodeid="3c3ca2b126f740d1938d14a8a7cccecb">
         <a
           href="#TP-002"
           anchor="TP-002"
@@ -351,7 +351,7 @@
           <span class="toc-section-number">
             2
           </span>QEMU arguments
-            </a></li><li data-nodeid="48050c550bf14674b140ad40b519976f">
+            </a></li><li data-nodeid="5029cdd3f7d344df9e3c77216668cfd1">
         <a
           href="#TP-003"
           anchor="TP-003"
@@ -360,7 +360,7 @@
           <span class="toc-section-number">
             3
           </span>LLDB output parsers
-            </a></li><li data-nodeid="de31ae3dd54744b1aac9a50684a0be70">
+            </a></li><li data-nodeid="91b3757227294297b28290b45541f025">
         <a
           href="#TP-004"
           anchor="TP-004"
@@ -369,7 +369,7 @@
           <span class="toc-section-number">
             4
           </span>Settings round trip
-            </a></li><li data-nodeid="fc70d03670b646a9ae7ffbd3a4a268a9">
+            </a></li><li data-nodeid="e536463c9c264e188e3e642d42c47508">
         <a
           href="#TP-005"
           anchor="TP-005"
@@ -378,7 +378,7 @@
           <span class="toc-section-number">
             5
           </span>Path map
-            </a></li><li data-nodeid="c5066a39d4394d51bd5df84efc6b2da6">
+            </a></li><li data-nodeid="231bfaf18e75435cb308f2881577bd45">
         <a
           href="#TP-010"
           anchor="TP-010"
@@ -387,7 +387,7 @@
           <span class="toc-section-number">
             6
           </span>Debug session in QEMU
-            </a></li><li data-nodeid="7da828787b5e4b478f1f08b59cc2c878">
+            </a></li><li data-nodeid="d94163b07ca14c8dabe5090313d53dfd">
         <a
           href="#TP-011"
           anchor="TP-011"
@@ -396,7 +396,7 @@
           <span class="toc-section-number">
             7
           </span>QEMU with SocketCAN
-            </a></li><li data-nodeid="4be39b0599204b0684389897663e0aca">
+            </a></li><li data-nodeid="69ef6497a7874f2da4258a06ffdfd3b4">
         <a
           href="#TP-012"
           anchor="TP-012"
@@ -405,7 +405,7 @@
           <span class="toc-section-number">
             8
           </span>Disassembly
-            </a></li><li data-nodeid="391908d47f014184b33bafe75c602cdf">
+            </a></li><li data-nodeid="ce843a7d4c864829a21270867497be93">
         <a
           href="#TP-020"
           anchor="TP-020"
@@ -414,7 +414,7 @@
           <span class="toc-section-number">
             9
           </span>Package filename
-            </a></li><li data-nodeid="e3280b1335734243bc822ff241920448">
+            </a></li><li data-nodeid="f5765283178541e9a5f4b7aa60774a59">
         <a
           href="#TP-030"
           anchor="TP-030"
@@ -1882,7 +1882,7 @@
   
     <sdoc-node-field data-field-label="statement">
       <sdoc-autogen><div class="document">
-<p>After every stop the software shall parse the file, line, function and address of frame 0 from LLDB's output, open that file and highlight that line.</p>
+<p>After every stop the software shall run thread backtrace, parse the file, line, function and address of frame 0 from its output, open that file and highlight that line. The stop report itself is used only as a state signal, because LLDB may print it with a stale frame.</p>
 </div>
 </sdoc-autogen>
     </sdoc-node-field>
@@ -3826,7 +3826,7 @@
   
     <sdoc-node-field data-field-label="statement">
       <sdoc-autogen><div class="document">
-<p>On Stop (Shift+F5) while the target runs, the software shall send SIGINT to LLDB so that it halts the target.</p>
+<p>On Stop (Shift+F5) while the target runs, the software shall send process interrupt to LLDB, which halts the target.</p>
 </div>
 </sdoc-autogen>
     </sdoc-node-field>
