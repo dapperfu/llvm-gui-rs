@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screenshots · Periscope</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<nav>
+  <a class="brand" href="index.html">Periscope</a>
+  <a href="index.html">Overview</a>
+  <a href="usage.html">Usage</a>
+  <a class="active" href="screenshots.html">Screenshots</a>
+  <a href="requirements.html">Requirements</a>
+</nav>
+<main>
+  <h1>Screenshots</h1>
+  <p class="lede">Hello_World_FreeRTOS in QEMU, stopped at a breakpoint on <code>main.c:160</code>. Periscope captured these itself with <code>scripts/gen-screenshots.sh</code>.</p>
+  <div class="gallery">
+    <figure><a href="screenshots/disassembly.png"><img src="screenshots/disassembly.png" alt="Disassembly tab"></a><figcaption>Disassembly: VLE from llvm-objdump, with the PC highlighted</figcaption></figure>
+    <figure><a href="screenshots/registers.png"><img src="screenshots/registers.png" alt="Registers tab"></a><figcaption>Registers</figcaption></figure>
+    <figure><a href="screenshots/memory.png"><img src="screenshots/memory.png" alt="Memory tab"></a><figcaption>Memory at <code>$r1</code> (the stack)</figcaption></figure>
+    <figure><a href="screenshots/locals.png"><img src="screenshots/locals.png" alt="Locals and watch tab"></a><figcaption>Locals and watches (<code>main</code> has no locals)</figcaption></figure>
+    <figure><a href="screenshots/callstack.png"><img src="screenshots/callstack.png" alt="Call stack tab"></a><figcaption>Call stack</figcaption></figure>
+    <figure><a href="screenshots/breakpoints.png"><img src="screenshots/breakpoints.png" alt="Breakpoints tab"></a><figcaption>Breakpoints</figcaption></figure>
+    <figure><a href="screenshots/console.png"><img src="screenshots/console.png" alt="LLDB console tab"></a><figcaption>LLDB console</figcaption></figure>
+    <figure><a href="screenshots/qemu.png"><img src="screenshots/qemu.png" alt="QEMU tab"></a><figcaption>QEMU command line and output</figcaption></figure>
+    <figure><a href="screenshots/map.png"><img src="screenshots/map.png" alt="Map tab"></a><figcaption>Linker map</figcaption></figure>
+  </div>
+</main>
+<footer>Periscope · Rust + egui + LLDB</footer>
+</body>
+</html>
