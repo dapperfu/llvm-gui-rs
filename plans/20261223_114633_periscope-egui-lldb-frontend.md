@@ -48,8 +48,8 @@ child of the GUI.
 ## TODO
 
 - [x] Save this plan to `plans/` and commit it
-- [ ] Write StrictDoc requirements (`reqs/srs`, `reqs/sss`, `reqs/irs`, `reqs/tp`) and `strictdoc.toml`
-- [ ] Generate requirements HTML into `reqs/html/`
+- [x] Write StrictDoc requirements (`reqs/srs`, `reqs/sss`, `reqs/irs`, `reqs/tp`) and `strictdoc.toml`
+- [x] Generate requirements HTML into `reqs/html/`
 - [ ] Cargo project skeleton (`Cargo.toml`, `src/main.rs`)
 - [ ] Build-folder scanner (`src/project.rs`)
 - [ ] Settings persistence (`src/settings.rs`)
