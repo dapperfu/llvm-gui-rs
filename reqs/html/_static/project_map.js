@@ -7,7 +7,7 @@ window.StrictDoc.project.map = {
 
   {"_LINK":"None-Periscope-System-Requirements" },
 
-  {"_LINK":"4c39981662e04027a62fbfd87cddf650" },
+  {"_LINK":"393dab2472b846f98ac8f67cc3939f18" },
 
   {"UID":"SRS-001","_LINK":"SRS-001" },
 
@@ -16,8 +16,6 @@ window.StrictDoc.project.map = {
   {"UID":"SRS-003","_LINK":"SRS-003" },
 
   {"UID":"SRS-004","_LINK":"SRS-004" },
-
-  {"UID":"SRS-005","_LINK":"SRS-005" },
 
   {"UID":"SRS-006","_LINK":"SRS-006" },
 
@@ -33,13 +31,15 @@ window.StrictDoc.project.map = {
 
   {"UID":"SRS-012","_LINK":"SRS-012" },
 
-  {"UID":"SRS-013","_LINK":"SRS-013" }, ],
+  {"UID":"SRS-013","_LINK":"SRS-013" },
+
+  {"UID":"SRS-014","_LINK":"SRS-014" }, ],
  "sss/SSS.sdoc.html": [
 
 
   {"_LINK":"None-Periscope-Software-Requirements" },
 
-  {"_LINK":"196810dfddd443099a4e126822980926" },
+  {"_LINK":"72ce874a2ab642a0940645984575822c" },
 
   {"_LINK":"1-Build-folder" },
 
@@ -55,11 +55,13 @@ window.StrictDoc.project.map = {
 
   {"UID":"SSS-010","_LINK":"SSS-010" },
 
-  {"UID":"SSS-011","_LINK":"SSS-011" },
-
-  {"UID":"SSS-012","_LINK":"SSS-012" },
-
   {"UID":"SSS-013","_LINK":"SSS-013" },
+
+  {"UID":"SSS-015","_LINK":"SSS-015" },
+
+  {"UID":"SSS-016","_LINK":"SSS-016" },
+
+  {"UID":"SSS-017","_LINK":"SSS-017" },
 
   {"UID":"SSS-014","_LINK":"SSS-014" },
 
@@ -121,7 +123,7 @@ window.StrictDoc.project.map = {
 
   {"_LINK":"None-Periscope-Interface-Requirements" },
 
-  {"_LINK":"ddcc8806aeb14e90a3b2c7ef85b39ca9" },
+  {"_LINK":"85a81e3e05ee41b2b3cd9f34c5ad77f9" },
 
   {"UID":"IRS-001","_LINK":"IRS-001" },
 
@@ -135,7 +137,7 @@ window.StrictDoc.project.map = {
 
   {"UID":"IRS-011","_LINK":"IRS-011" },
 
-  {"UID":"IRS-012","_LINK":"IRS-012" },
+  {"UID":"IRS-013","_LINK":"IRS-013" },
 
   {"UID":"IRS-020","_LINK":"IRS-020" },
 
@@ -145,7 +147,7 @@ window.StrictDoc.project.map = {
 
   {"_LINK":"None-Periscope-Test-Plan" },
 
-  {"_LINK":"781ed2812b094832bcaca18fd4e8e48e" },
+  {"_LINK":"ad90d4e190fd4985bf0e635a78276066" },
 
   {"UID":"TP-001","_LINK":"TP-001" },
 

@@ -331,7 +331,7 @@
       js-collapsible_list="list"
       class="toc"
       id="toc"
-      data-js-draggable-list><li data-nodeid="0ac2496a275448bfa75fdd06e46daa9a">
+      data-js-draggable-list><li data-nodeid="7b14da4978974afaa8fde3534142d84c">
         <a
           href="#IRS-001"
           anchor="IRS-001"
@@ -340,7 +340,7 @@
           <span class="toc-section-number">
             1
           </span>LLDB executable
-            </a></li><li data-nodeid="6c1253dfab3d4be4b8218225d947efe3">
+            </a></li><li data-nodeid="b7d38bee671d4cf3af21c7c6448d5ba9">
         <a
           href="#IRS-002"
           anchor="IRS-002"
@@ -349,7 +349,7 @@
           <span class="toc-section-number">
             2
           </span>LLDB command echo
-            </a></li><li data-nodeid="58b2efa4184f47169ca54aa4cee820e9">
+            </a></li><li data-nodeid="cb161e6e4cd446c6bb19fc788ba0e057">
         <a
           href="#IRS-003"
           anchor="IRS-003"
@@ -358,7 +358,7 @@
           <span class="toc-section-number">
             3
           </span>LLDB stop report
-            </a></li><li data-nodeid="03db494fa89a4360afa5891fffc5691b">
+            </a></li><li data-nodeid="ca84f00584c543459fdbff11bf30d783">
         <a
           href="#IRS-004"
           anchor="IRS-004"
@@ -367,7 +367,7 @@
           <span class="toc-section-number">
             4
           </span>LLDB settings at start
-            </a></li><li data-nodeid="000b9453f7e94a2c9e5af96e4ce10a87">
+            </a></li><li data-nodeid="0deee1954b0f4a3bad353b8256cd3989">
         <a
           href="#IRS-010"
           anchor="IRS-010"
@@ -376,7 +376,7 @@
           <span class="toc-section-number">
             5
           </span>QEMU executable
-            </a></li><li data-nodeid="012f29b448a44314bc819c232a8dfd32">
+            </a></li><li data-nodeid="30d7ddcec9af4ef1a838dd89df1f65b7">
         <a
           href="#IRS-011"
           anchor="IRS-011"
@@ -385,16 +385,16 @@
           <span class="toc-section-number">
             6
           </span>QEMU gdb stub
-            </a></li><li data-nodeid="6c7206e84550418097d0c55e029affec">
+            </a></li><li data-nodeid="532c35a29d0c4db7919d4a67fb54b553">
         <a
-          href="#IRS-012"
-          anchor="IRS-012"
+          href="#IRS-013"
+          anchor="IRS-013"
           data-turbo="false"
         >
           <span class="toc-section-number">
             7
-          </span>QEMU CAN objects
-            </a></li><li data-nodeid="914b8907951348afacf1c1e65791007c">
+          </span>Remote gdb stub
+            </a></li><li data-nodeid="b01141a4fb40454fad39f78209146219">
         <a
           href="#IRS-020"
           anchor="IRS-020"
@@ -403,7 +403,7 @@
           <span class="toc-section-number">
             8
           </span>Settings file format
-            </a></li><li data-nodeid="9423ae5a653346c39139f851e17a2494">
+            </a></li><li data-nodeid="7e3dce72c0bb4b38ae211a88ca86abde">
         <a
           href="#IRS-030"
           anchor="IRS-030"
@@ -562,8 +562,8 @@
 
     
     <sdoc-anchor
-  id="ddcc8806aeb14e90a3b2c7ef85b39ca9"
-  data-anchor="ddcc8806aeb14e90a3b2c7ef85b39ca9"
+  id="85a81e3e05ee41b2b3cd9f34c5ad77f9"
+  data-anchor="85a81e3e05ee41b2b3cd9f34c5ad77f9"
   node-role="requirement"
   
   
@@ -579,7 +579,7 @@
 
   
   <sdoc-section-text><sdoc-autogen><div class="document">
-<p>External interfaces of Periscope: the LLDB command line, QEMU, SocketCAN, the settings file and the llvm-objdump disassembler.</p>
+<p>External interfaces of Periscope: the LLDB command line, QEMU, the settings file and the llvm-objdump disassembler.</p>
 </div>
 </sdoc-autogen></sdoc-section-text>
 </sdoc-text>
@@ -2114,7 +2114,7 @@
     <sdoc-node-field
       data-field-label="statement"
     ><sdoc-autogen><div class="document">
-<p>On Run the software shall fork qemu-system-ppc with -M devkit-mpc5744p, -kernel set to the ELF, -S, -gdb <a class="reference external" href="tcp::PORT">tcp::PORT</a>, -nographic, and the user's extra arguments.</p>
+<p>On Run the software shall fork qemu-system-e200 with -M devkit-mpc5744p, -kernel set to the ELF, -S, -gdb <a class="reference external" href="tcp::PORT">tcp::PORT</a>, -nographic, and the user's extra arguments.</p>
 </div>
 </sdoc-autogen></sdoc-node-field>
     
@@ -2271,7 +2271,7 @@
     <sdoc-node-field
       data-field-label="statement"
     ><sdoc-autogen><div class="document">
-<p>Periscope shall run TOOLCHAIN/bin/qemu-system-ppc as a child process with its output joined into one pipe.</p>
+<p>Periscope shall run TOOLCHAIN/bin/qemu-system-e200 as a child process with its output joined into one pipe.</p>
 </div>
 </sdoc-autogen></sdoc-node-field>
     
@@ -2387,7 +2387,7 @@
 
 <sdoc-node-content
   node-view="simple"
-  data-level="2.4"
+  data-level="2.2"
   show-node-type-name="REQUIREMENT"
   data-testid="requirement-style-simple"
 >
@@ -2395,9 +2395,9 @@
   
   
   <sdoc-node-title
-    data-level="2.4"
+    data-level="2.2"
   >
-    <sdoc-autogen>2.4.&nbsp;Attach after Run</sdoc-autogen>
+    <sdoc-autogen>2.2.&nbsp;Attach after Run</sdoc-autogen>
   </sdoc-node-title>
 
 
@@ -2658,10 +2658,10 @@
 
     
     <sdoc-anchor
-  id="SSS-011"
-  data-anchor="SSS-011"
+  id="SSS-016"
+  data-anchor="SSS-016"
   node-role="requirement"
-  data-uid="SSS-011"
+  data-uid="SSS-016"
   
   
 >
@@ -2674,7 +2674,7 @@
   title="Click to copy"
   data-testid="section-anchor-button"
   data-copy-clipboard-target="button"
-  data-anchor-id="SSS-011"
+  data-anchor-id="SSS-016"
 >
   <span class="anchor_base_icon" data-copy-clipboard-target="copyIcon">
     <span class="svg_icon_not_hover_visible"><svg
@@ -2705,7 +2705,7 @@
 </svg></span>
   </span>
   <div class="copy_to_clipboard-cover" data-copy-clipboard-target="cover"></div>
-  <span class="anchor_button_text">SSS-011</span>
+  <span class="anchor_button_text">SSS-016</span>
 </div>
     </div></sdoc-anchor>
 
@@ -2727,7 +2727,7 @@
 
 <sdoc-node-content
   node-view="simple"
-  data-level="2.2"
+  data-level="2.4"
   show-node-type-name="REQUIREMENT"
   data-testid="requirement-style-simple"
 >
@@ -2735,9 +2735,9 @@
   
   
   <sdoc-node-title
-    data-level="2.2"
+    data-level="2.4"
   >
-    <sdoc-autogen>2.2.&nbsp;SocketCAN arguments</sdoc-autogen>
+    <sdoc-autogen>2.4.&nbsp;Attach without halting</sdoc-autogen>
   </sdoc-node-title>
 
 
@@ -2750,7 +2750,7 @@
     <sdoc-node-field
       data-field-type="singleline"
       data-field-label="UID"
-    ><sdoc-autogen>SSS-011</sdoc-autogen></sdoc-node-field>
+    ><sdoc-autogen>SSS-016</sdoc-autogen></sdoc-node-field>
     
   
       
@@ -2758,9 +2758,9 @@
     <sdoc-node-field data-field-label="parent relations">
       <ul class="requirement__link">
         <li>
-          <a data-turbo="false" class="requirement__link-parent" href="../srs/SRS.sdoc-TRACE.html#SRS-005">
-            <span class="requirement__parent-uid">SRS-005</span>
-            Attach to a SocketCAN interface
+          <a data-turbo="false" class="requirement__link-parent" href="../srs/SRS.sdoc-TRACE.html#SRS-014">
+            <span class="requirement__parent-uid">SRS-014</span>
+            Attach to a running session
             
           </a>
         </li>
@@ -2770,23 +2770,16 @@
     <sdoc-node-field data-field-label="child relations">
       <ul class="requirement__link">
         <li>
-          <a data-turbo="false" class="requirement__link-child" href="#IRS-012">
-            <span class="requirement__child-uid">IRS-012</span>
-            QEMU CAN objects
-            
-          </a>
-        </li>
-        <li>
-          <a data-turbo="false" class="requirement__link-child" href="../tp/TP.sdoc-TRACE.html#TP-002">
-            <span class="requirement__child-uid">TP-002</span>
-            QEMU arguments
+          <a data-turbo="false" class="requirement__link-child" href="#IRS-013">
+            <span class="requirement__child-uid">IRS-013</span>
+            Remote gdb stub
             
           </a>
         </li>
         <li>
           <a data-turbo="false" class="requirement__link-child" href="../tp/TP.sdoc-TRACE.html#TP-011">
             <span class="requirement__child-uid">TP-011</span>
-            QEMU with SocketCAN
+            Attach to a running QEMU
             
           </a>
         </li>
@@ -2801,7 +2794,7 @@
     <sdoc-node-field
       data-field-label="statement"
     ><sdoc-autogen><div class="document">
-<p>When a CAN interface is selected, the software shall add a can-bus object, a can-host-socketcan object bound to that interface, and canbus0 and ext-12v=on on the machine.</p>
+<p>When attaching to a session it did not launch, the software shall connect LLDB with gdb-remote HOST:PORT and shall not halt or reset the target. Disconnect shall detach LLDB and leave that session running.</p>
 </div>
 </sdoc-autogen></sdoc-node-field>
     
@@ -2841,10 +2834,10 @@
 
     
     <sdoc-anchor
-  id="IRS-012"
-  data-anchor="IRS-012"
+  id="IRS-013"
+  data-anchor="IRS-013"
   node-role="requirement"
-  data-uid="IRS-012"
+  data-uid="IRS-013"
   
   
 >
@@ -2857,7 +2850,7 @@
   title="Click to copy"
   data-testid="section-anchor-button"
   data-copy-clipboard-target="button"
-  data-anchor-id="IRS-012"
+  data-anchor-id="IRS-013"
 >
   <span class="anchor_base_icon" data-copy-clipboard-target="copyIcon">
     <span class="svg_icon_not_hover_visible"><svg
@@ -2888,7 +2881,7 @@
 </svg></span>
   </span>
   <div class="copy_to_clipboard-cover" data-copy-clipboard-target="cover"></div>
-  <span class="anchor_button_text">IRS-012</span>
+  <span class="anchor_button_text">IRS-013</span>
 </div>
     </div></sdoc-anchor>
 
@@ -2920,7 +2913,7 @@
   <sdoc-node-title
     data-level="7"
   >
-    <sdoc-autogen>7.&nbsp;QEMU CAN objects</sdoc-autogen>
+    <sdoc-autogen>7.&nbsp;Remote gdb stub</sdoc-autogen>
   </sdoc-node-title>
 
 
@@ -2933,7 +2926,7 @@
     <sdoc-node-field
       data-field-type="singleline"
       data-field-label="UID"
-    ><sdoc-autogen>IRS-012</sdoc-autogen></sdoc-node-field>
+    ><sdoc-autogen>IRS-013</sdoc-autogen></sdoc-node-field>
     
   
       
@@ -2941,9 +2934,9 @@
     <sdoc-node-field data-field-label="parent relations">
       <ul class="requirement__link">
         <li>
-          <a data-turbo="false" class="requirement__link-parent" href="../sss/SSS.sdoc-TRACE.html#SSS-011">
-            <span class="requirement__parent-uid">SSS-011</span>
-            SocketCAN arguments
+          <a data-turbo="false" class="requirement__link-parent" href="../sss/SSS.sdoc-TRACE.html#SSS-016">
+            <span class="requirement__parent-uid">SSS-016</span>
+            Attach without halting
             
           </a>
         </li>
@@ -2958,7 +2951,7 @@
     <sdoc-node-field
       data-field-label="statement"
     ><sdoc-autogen><div class="document">
-<p>For interface IF Periscope shall pass &quot;-object can-bus,id=canbus0 -object can-host-socketcan,id=canhost0,if=IF,canbus=canbus0&quot; and append &quot;,canbus0=canbus0,ext-12v=on&quot; to the -M value.</p>
+<p>To attach to a running session Periscope shall send gdb-remote HOST:PORT once, with HOST:PORT as the user entered it, and report LLDB's error if the connection fails. To leave it, Periscope shall send process detach.</p>
 </div>
 </sdoc-autogen></sdoc-node-field>
     
@@ -3141,7 +3134,7 @@
     <sdoc-node-field
       data-field-label="statement"
     ><sdoc-autogen><div class="document">
-<p>The software shall store per-folder settings in .periscope.toml in the build folder: ELF name, breakpoints, CAN interface, gdb port, extra QEMU arguments, path maps and watches.</p>
+<p>The software shall store per-folder settings in .periscope.toml in the build folder: ELF name, breakpoints, remote target, gdb port, extra QEMU arguments, path maps and watches.</p>
 </div>
 </sdoc-autogen></sdoc-node-field>
     
@@ -3298,7 +3291,7 @@
     <sdoc-node-field
       data-field-label="statement"
     ><sdoc-autogen><div class="document">
-<p>.periscope.toml shall be TOML with keys elf, gdb_port, can_interface, qemu_extra_args, breakpoints (array of file and line), path_maps (array of from and to) and watches (array of strings). Unknown keys shall be ignored.</p>
+<p>.periscope.toml shall be TOML with keys elf, gdb_port, remote, qemu_extra_args, breakpoints (array of file and line), path_maps (array of from and to) and watches (array of strings). Unknown keys shall be ignored.</p>
 </div>
 </sdoc-autogen></sdoc-node-field>
     

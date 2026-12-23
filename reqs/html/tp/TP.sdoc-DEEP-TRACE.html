@@ -333,7 +333,7 @@
       js-collapsible_list="list"
       class="toc"
       id="toc"
-      data-js-draggable-list><li data-nodeid="3319805b2a394bbc96bb6924d11beb61">
+      data-js-draggable-list><li data-nodeid="64bb414e245a47608be34e9967217b90">
         <a
           href="#TP-001"
           anchor="TP-001"
@@ -342,7 +342,7 @@
           <span class="toc-section-number">
             1
           </span>Build folder scan
-            </a></li><li data-nodeid="b33d20e34a734ed797827f44434724db">
+            </a></li><li data-nodeid="c0269cf75a28463da656a73e9277debd">
         <a
           href="#TP-002"
           anchor="TP-002"
@@ -351,7 +351,7 @@
           <span class="toc-section-number">
             2
           </span>QEMU arguments
-            </a></li><li data-nodeid="c1f660886b3c48d7a10faff42421bff1">
+            </a></li><li data-nodeid="848a477f55b74feba6bcbe139da0af08">
         <a
           href="#TP-003"
           anchor="TP-003"
@@ -360,7 +360,7 @@
           <span class="toc-section-number">
             3
           </span>LLDB output parsers
-            </a></li><li data-nodeid="ef9468c203cc4a91a8831b3a483252c8">
+            </a></li><li data-nodeid="c57d4e12e5a548c6869337aef5843f58">
         <a
           href="#TP-004"
           anchor="TP-004"
@@ -369,7 +369,7 @@
           <span class="toc-section-number">
             4
           </span>Settings round trip
-            </a></li><li data-nodeid="d1d8b4ed0ba24ea7a4c9546210ae5626">
+            </a></li><li data-nodeid="4c9917c8c28441479e53e788f98b2f65">
         <a
           href="#TP-005"
           anchor="TP-005"
@@ -378,7 +378,7 @@
           <span class="toc-section-number">
             5
           </span>Path map
-            </a></li><li data-nodeid="9ed8be5cf4cd4d33814aef934261dd3e">
+            </a></li><li data-nodeid="9ca329f242484d3fa9c1974e15ed78ed">
         <a
           href="#TP-010"
           anchor="TP-010"
@@ -387,7 +387,7 @@
           <span class="toc-section-number">
             6
           </span>Debug session in QEMU
-            </a></li><li data-nodeid="16dba60714dd41b89322da59d1243221">
+            </a></li><li data-nodeid="57cdf2d77a5c4b2c942bf17f37fc60fc">
         <a
           href="#TP-011"
           anchor="TP-011"
@@ -395,8 +395,8 @@
         >
           <span class="toc-section-number">
             7
-          </span>QEMU with SocketCAN
-            </a></li><li data-nodeid="6ca4eb9137b347e183a1ceb1d748485c">
+          </span>Attach to a running QEMU
+            </a></li><li data-nodeid="f9a3a23b45d34ffba102863224fe7391">
         <a
           href="#TP-012"
           anchor="TP-012"
@@ -405,7 +405,7 @@
           <span class="toc-section-number">
             8
           </span>Disassembly
-            </a></li><li data-nodeid="c4621a9ed49748eb8701b4274e1a5340">
+            </a></li><li data-nodeid="bd2ae02d68f341cab385108d24b47664">
         <a
           href="#TP-020"
           anchor="TP-020"
@@ -414,7 +414,7 @@
           <span class="toc-section-number">
             9
           </span>Package filename
-            </a></li><li data-nodeid="a9095ffb4f8946ac9a1ca63f7c7b7fbd">
+            </a></li><li data-nodeid="b547cefbeb1a476abfc81db0012f7cb3">
         <a
           href="#TP-030"
           anchor="TP-030"
@@ -1370,7 +1370,7 @@
   
     <sdoc-node-field data-field-label="statement">
       <sdoc-autogen><div class="document">
-<p>On Run the software shall fork qemu-system-ppc with -M devkit-mpc5744p, -kernel set to the ELF, -S, -gdb <a class="reference external" href="tcp::PORT">tcp::PORT</a>, -nographic, and the user's extra arguments.</p>
+<p>On Run the software shall fork qemu-system-e200 with -M devkit-mpc5744p, -kernel set to the ELF, -S, -gdb <a class="reference external" href="tcp::PORT">tcp::PORT</a>, -nographic, and the user's extra arguments.</p>
 </div>
 </sdoc-autogen>
     </sdoc-node-field>
@@ -1471,211 +1471,7 @@
   
     <sdoc-node-field data-field-label="statement">
       <sdoc-autogen><div class="document">
-<p>Periscope shall start the board model in qemu-system-ppc as a child process, halted, with a gdb-remote port, when the user presses Run.</p>
-</div>
-</sdoc-autogen>
-    </sdoc-node-field>
-</sdoc-node-content>
-
-
-    </sdoc-node>
-    </div>
-
-
-  </li></ul>
-
-  </li><li class="requirement-tree_branch">
-    <div class="requirement-tree_node">
-      
-
-
-
-  <sdoc-node
-    node-style="card"
-    node-role="requirement"
-      node-type="REQUIREMENT"
-    data-testid="node-requirement"
-  >
-
-    
-    <sdoc-anchor
-  id="SSS-011"
-  data-anchor="SSS-011"
-  node-role="requirement"
-  data-uid="SSS-011"
-  
-  
->
-  
-  <div class="anchor_block" data-testid="anchor_hover_button">
-    
-      
-<div
-  class="anchor_button"
-  title="Click to copy"
-  data-testid="section-anchor-button"
-  data-copy-clipboard-target="button"
-  data-anchor-id="SSS-011"
->
-  <span class="anchor_base_icon" data-copy-clipboard-target="copyIcon">
-    <span class="svg_icon_not_hover_visible"><svg
-  class="svg_icon"
-  viewBox="0 0 16 16"
-  fill="none"
-  stroke="currentColor"
-  stroke-width="1.5"
-  stroke-linecap="round"
-  stroke-linejoin="round"
->
-  <circle cx="8" cy="3" r="1"></circle>
-  <line x1="8" y1="4" x2="8" y2="14.5"></line>
-  <path d="M5.5,6 C5.5,6 7,6 10.5,6 C10.5,6 5.5,6 5.5,6 Z"/>
-  <path d="M2,11 C3,10 3.5,9.5 3.5,9.5 C3.5,12 5,13 8,13 C11,13 12.5,12 12.5,9.5 C12.5,9.5 13,10 14,11"/>
-</svg></span>
-    <span class="svg_icon_hover_visible"><svg
-  class="svg_icon"
-  viewBox="0 0 16 16"
-  fill="none"
-  stroke="currentColor"
-  stroke-width="1.5"
-  stroke-linecap="round"
-  stroke-linejoin="round"
->
-  <path d="M8,2 L12,2 C13,2 14,3 14,4 L14,8 C14,9 13,10 12,10 L8,10 C7,10 6,9 6,8 L6,4 C6,3 7,2 8,2 Z"/>
-  <path d="M10,12 C10,13 9,14 8,14 L4,14 C3,14 2,13 2,12 L2,8 C2,7 3,6 4,6"/>
-</svg></span>
-  </span>
-  <div class="copy_to_clipboard-cover" data-copy-clipboard-target="cover"></div>
-  <span class="anchor_button_text">SSS-011</span>
-</div>
-    </div></sdoc-anchor>
-
-    
-    
-
-
-<sdoc-node-content
-  node-view="simple"
-  data-level="2.2"
-  data-testid="requirement-style-simple"
->
-  
-  
-  
-  <sdoc-node-title
-    data-level="2.2"
-  >
-    <sdoc-autogen>2.2.&nbsp;SocketCAN arguments</sdoc-autogen>
-  </sdoc-node-title>
-
-
-  
-  <sdoc-node-uid><sdoc-autogen>SSS-011</sdoc-autogen></sdoc-node-uid>
-  
-    <sdoc-node-field data-field-label="statement">
-      <sdoc-autogen><div class="document">
-<p>When a CAN interface is selected, the software shall add a can-bus object, a can-host-socketcan object bound to that interface, and canbus0 and ext-12v=on on the machine.</p>
-</div>
-</sdoc-autogen>
-    </sdoc-node-field>
-</sdoc-node-content>
-
-
-    </sdoc-node>
-    </div>
-
-
-<ul class="requirement-tree requirement-tree_left"><li class="requirement-tree_branch">
-    <div class="requirement-tree_node">
-      
-
-
-
-  <sdoc-node
-    node-style="card"
-    node-role="requirement"
-      node-type="REQUIREMENT"
-    data-testid="node-requirement"
-  >
-
-    
-    <sdoc-anchor
-  id="SRS-005"
-  data-anchor="SRS-005"
-  node-role="requirement"
-  data-uid="SRS-005"
-  
-  
->
-  
-  <div class="anchor_block" data-testid="anchor_hover_button">
-    
-      
-<div
-  class="anchor_button"
-  title="Click to copy"
-  data-testid="section-anchor-button"
-  data-copy-clipboard-target="button"
-  data-anchor-id="SRS-005"
->
-  <span class="anchor_base_icon" data-copy-clipboard-target="copyIcon">
-    <span class="svg_icon_not_hover_visible"><svg
-  class="svg_icon"
-  viewBox="0 0 16 16"
-  fill="none"
-  stroke="currentColor"
-  stroke-width="1.5"
-  stroke-linecap="round"
-  stroke-linejoin="round"
->
-  <circle cx="8" cy="3" r="1"></circle>
-  <line x1="8" y1="4" x2="8" y2="14.5"></line>
-  <path d="M5.5,6 C5.5,6 7,6 10.5,6 C10.5,6 5.5,6 5.5,6 Z"/>
-  <path d="M2,11 C3,10 3.5,9.5 3.5,9.5 C3.5,12 5,13 8,13 C11,13 12.5,12 12.5,9.5 C12.5,9.5 13,10 14,11"/>
-</svg></span>
-    <span class="svg_icon_hover_visible"><svg
-  class="svg_icon"
-  viewBox="0 0 16 16"
-  fill="none"
-  stroke="currentColor"
-  stroke-width="1.5"
-  stroke-linecap="round"
-  stroke-linejoin="round"
->
-  <path d="M8,2 L12,2 C13,2 14,3 14,4 L14,8 C14,9 13,10 12,10 L8,10 C7,10 6,9 6,8 L6,4 C6,3 7,2 8,2 Z"/>
-  <path d="M10,12 C10,13 9,14 8,14 L4,14 C3,14 2,13 2,12 L2,8 C2,7 3,6 4,6"/>
-</svg></span>
-  </span>
-  <div class="copy_to_clipboard-cover" data-copy-clipboard-target="cover"></div>
-  <span class="anchor_button_text">SRS-005</span>
-</div>
-    </div></sdoc-anchor>
-
-    
-    
-
-
-<sdoc-node-content
-  node-view="simple"
-  data-level="5"
-  data-testid="requirement-style-simple"
->
-  
-  
-  
-  <sdoc-node-title
-    data-level="5"
-  >
-    <sdoc-autogen>5.&nbsp;Attach to a SocketCAN interface</sdoc-autogen>
-  </sdoc-node-title>
-
-
-  
-  <sdoc-node-uid><sdoc-autogen>SRS-005</sdoc-autogen></sdoc-node-uid>
-  
-    <sdoc-node-field data-field-label="statement">
-      <sdoc-autogen><div class="document">
-<p>Periscope shall let the user bind the board's CAN bus to a host SocketCAN interface before Run.</p>
+<p>Periscope shall start the board model in qemu-system-e200 as a child process, halted, with a gdb-remote port, when the user presses Run.</p>
 </div>
 </sdoc-autogen>
     </sdoc-node-field>
@@ -1777,7 +1573,7 @@
   
     <sdoc-node-field data-field-label="statement">
       <sdoc-autogen><div class="document">
-<p>Unit test: the argument list without CAN, and with CAN interface vcan0, matches IRS-012 exactly.</p>
+<p>Unit test: the argument list for a gdb port and extra arguments matches SSS-010 exactly.</p>
 </div>
 </sdoc-autogen>
     </sdoc-node-field>
@@ -1965,16 +1761,16 @@
 
 <sdoc-node-content
   node-view="simple"
-  data-level="6"
+  data-level="5"
   data-testid="requirement-style-simple"
 >
   
   
   
   <sdoc-node-title
-    data-level="6"
+    data-level="5"
   >
-    <sdoc-autogen>6.&nbsp;Source-level debugging</sdoc-autogen>
+    <sdoc-autogen>5.&nbsp;Source-level debugging</sdoc-autogen>
   </sdoc-node-title>
 
 
@@ -2169,16 +1965,16 @@
 
 <sdoc-node-content
   node-view="simple"
-  data-level="9"
+  data-level="8"
   data-testid="requirement-style-simple"
 >
   
   
   
   <sdoc-node-title
-    data-level="9"
+    data-level="8"
   >
-    <sdoc-autogen>9.&nbsp;Inspection tabs</sdoc-autogen>
+    <sdoc-autogen>8.&nbsp;Inspection tabs</sdoc-autogen>
   </sdoc-node-title>
 
 
@@ -2373,16 +2169,16 @@
 
 <sdoc-node-content
   node-view="simple"
-  data-level="13"
+  data-level="12"
   data-testid="requirement-style-simple"
 >
   
   
   
   <sdoc-node-title
-    data-level="13"
+    data-level="12"
   >
-    <sdoc-autogen>13.&nbsp;Diagnosable failure</sdoc-autogen>
+    <sdoc-autogen>12.&nbsp;Diagnosable failure</sdoc-autogen>
   </sdoc-node-title>
 
 
@@ -2598,7 +2394,7 @@
   
     <sdoc-node-field data-field-label="statement">
       <sdoc-autogen><div class="document">
-<p>The software shall store per-folder settings in .periscope.toml in the build folder: ELF name, breakpoints, CAN interface, gdb port, extra QEMU arguments, path maps and watches.</p>
+<p>The software shall store per-folder settings in .periscope.toml in the build folder: ELF name, breakpoints, remote target, gdb port, extra QEMU arguments, path maps and watches.</p>
 </div>
 </sdoc-autogen>
     </sdoc-node-field>
@@ -2681,16 +2477,16 @@
 
 <sdoc-node-content
   node-view="simple"
-  data-level="11"
+  data-level="10"
   data-testid="requirement-style-simple"
 >
   
   
   
   <sdoc-node-title
-    data-level="11"
+    data-level="10"
   >
-    <sdoc-autogen>11.&nbsp;Per-project persistence</sdoc-autogen>
+    <sdoc-autogen>10.&nbsp;Per-project persistence</sdoc-autogen>
   </sdoc-node-title>
 
 
@@ -2699,7 +2495,7 @@
   
     <sdoc-node-field data-field-label="statement">
       <sdoc-autogen><div class="document">
-<p>Periscope shall save breakpoints, the CAN interface, QEMU options and path maps per build folder, and restore them when the folder is opened again.</p>
+<p>Periscope shall save breakpoints, the remote target, QEMU options and path maps per build folder, and restore them when the folder is opened again.</p>
 </div>
 </sdoc-autogen>
     </sdoc-node-field>
@@ -2989,16 +2785,16 @@
 
 <sdoc-node-content
   node-view="simple"
-  data-level="10"
+  data-level="9"
   data-testid="requirement-style-simple"
 >
   
   
   
   <sdoc-node-title
-    data-level="10"
+    data-level="9"
   >
-    <sdoc-autogen>10.&nbsp;Source path remapping</sdoc-autogen>
+    <sdoc-autogen>9.&nbsp;Source path remapping</sdoc-autogen>
   </sdoc-node-title>
 
 
@@ -3315,7 +3111,7 @@
   
     <sdoc-node-field data-field-label="statement">
       <sdoc-autogen><div class="document">
-<p>Periscope shall start the board model in qemu-system-ppc as a child process, halted, with a gdb-remote port, when the user presses Run.</p>
+<p>Periscope shall start the board model in qemu-system-e200 as a child process, halted, with a gdb-remote port, when the user presses Run.</p>
 </div>
 </sdoc-autogen>
     </sdoc-node-field>
@@ -3400,16 +3196,16 @@
 
 <sdoc-node-content
   node-view="simple"
-  data-level="2.4"
+  data-level="2.2"
   data-testid="requirement-style-simple"
 >
   
   
   
   <sdoc-node-title
-    data-level="2.4"
+    data-level="2.2"
   >
-    <sdoc-autogen>2.4.&nbsp;Attach after Run</sdoc-autogen>
+    <sdoc-autogen>2.2.&nbsp;Attach after Run</sdoc-autogen>
   </sdoc-node-title>
 
 
@@ -3519,7 +3315,7 @@
   
     <sdoc-node-field data-field-label="statement">
       <sdoc-autogen><div class="document">
-<p>Periscope shall start the board model in qemu-system-ppc as a child process, halted, with a gdb-remote port, when the user presses Run.</p>
+<p>Periscope shall start the board model in qemu-system-e200 as a child process, halted, with a gdb-remote port, when the user presses Run.</p>
 </div>
 </sdoc-autogen>
     </sdoc-node-field>
@@ -3909,16 +3705,16 @@
 
 <sdoc-node-content
   node-view="simple"
-  data-level="8"
+  data-level="7"
   data-testid="requirement-style-simple"
 >
   
   
   
   <sdoc-node-title
-    data-level="8"
+    data-level="7"
   >
-    <sdoc-autogen>8.&nbsp;Standard debugger keys</sdoc-autogen>
+    <sdoc-autogen>7.&nbsp;Standard debugger keys</sdoc-autogen>
   </sdoc-node-title>
 
 
@@ -4113,16 +3909,16 @@
 
 <sdoc-node-content
   node-view="simple"
-  data-level="8"
+  data-level="7"
   data-testid="requirement-style-simple"
 >
   
   
   
   <sdoc-node-title
-    data-level="8"
+    data-level="7"
   >
-    <sdoc-autogen>8.&nbsp;Standard debugger keys</sdoc-autogen>
+    <sdoc-autogen>7.&nbsp;Standard debugger keys</sdoc-autogen>
   </sdoc-node-title>
 
 
@@ -4317,16 +4113,16 @@
 
 <sdoc-node-content
   node-view="simple"
-  data-level="7"
+  data-level="6"
   data-testid="requirement-style-simple"
 >
   
   
   
   <sdoc-node-title
-    data-level="7"
+    data-level="6"
   >
-    <sdoc-autogen>7.&nbsp;Breakpoints</sdoc-autogen>
+    <sdoc-autogen>6.&nbsp;Breakpoints</sdoc-autogen>
   </sdoc-node-title>
 
 
@@ -4467,10 +4263,10 @@
 
     
     <sdoc-anchor
-  id="SSS-011"
-  data-anchor="SSS-011"
+  id="SSS-015"
+  data-anchor="SSS-015"
   node-role="requirement"
-  data-uid="SSS-011"
+  data-uid="SSS-015"
   
   
 >
@@ -4483,7 +4279,7 @@
   title="Click to copy"
   data-testid="section-anchor-button"
   data-copy-clipboard-target="button"
-  data-anchor-id="SSS-011"
+  data-anchor-id="SSS-015"
 >
   <span class="anchor_base_icon" data-copy-clipboard-target="copyIcon">
     <span class="svg_icon_not_hover_visible"><svg
@@ -4514,7 +4310,7 @@
 </svg></span>
   </span>
   <div class="copy_to_clipboard-cover" data-copy-clipboard-target="cover"></div>
-  <span class="anchor_button_text">SSS-011</span>
+  <span class="anchor_button_text">SSS-015</span>
 </div>
     </div></sdoc-anchor>
 
@@ -4524,25 +4320,25 @@
 
 <sdoc-node-content
   node-view="simple"
-  data-level="2.2"
+  data-level="2.3"
   data-testid="requirement-style-simple"
 >
   
   
   
   <sdoc-node-title
-    data-level="2.2"
+    data-level="2.3"
   >
-    <sdoc-autogen>2.2.&nbsp;SocketCAN arguments</sdoc-autogen>
+    <sdoc-autogen>2.3.&nbsp;Session menu</sdoc-autogen>
   </sdoc-node-title>
 
 
   
-  <sdoc-node-uid><sdoc-autogen>SSS-011</sdoc-autogen></sdoc-node-uid>
+  <sdoc-node-uid><sdoc-autogen>SSS-015</sdoc-autogen></sdoc-node-uid>
   
     <sdoc-node-field data-field-label="statement">
       <sdoc-autogen><div class="document">
-<p>When a CAN interface is selected, the software shall add a can-bus object, a can-host-socketcan object bound to that interface, and canbus0 and ext-12v=on on the machine.</p>
+<p>The software shall have a Session menu in the menu bar with Connect…, Disconnect and Launch QEMU. Connect… shall ask for HOST:PORT, prefilled with the folder's saved target or localhost:1234, and connect only when the user confirms.</p>
 </div>
 </sdoc-autogen>
     </sdoc-node-field>
@@ -4568,10 +4364,10 @@
 
     
     <sdoc-anchor
-  id="SRS-005"
-  data-anchor="SRS-005"
+  id="SRS-014"
+  data-anchor="SRS-014"
   node-role="requirement"
-  data-uid="SRS-005"
+  data-uid="SRS-014"
   
   
 >
@@ -4584,7 +4380,7 @@
   title="Click to copy"
   data-testid="section-anchor-button"
   data-copy-clipboard-target="button"
-  data-anchor-id="SRS-005"
+  data-anchor-id="SRS-014"
 >
   <span class="anchor_base_icon" data-copy-clipboard-target="copyIcon">
     <span class="svg_icon_not_hover_visible"><svg
@@ -4615,7 +4411,7 @@
 </svg></span>
   </span>
   <div class="copy_to_clipboard-cover" data-copy-clipboard-target="cover"></div>
-  <span class="anchor_button_text">SRS-005</span>
+  <span class="anchor_button_text">SRS-014</span>
 </div>
     </div></sdoc-anchor>
 
@@ -4625,25 +4421,25 @@
 
 <sdoc-node-content
   node-view="simple"
-  data-level="5"
+  data-level="13"
   data-testid="requirement-style-simple"
 >
   
   
   
   <sdoc-node-title
-    data-level="5"
+    data-level="13"
   >
-    <sdoc-autogen>5.&nbsp;Attach to a SocketCAN interface</sdoc-autogen>
+    <sdoc-autogen>13.&nbsp;Attach to a running session</sdoc-autogen>
   </sdoc-node-title>
 
 
   
-  <sdoc-node-uid><sdoc-autogen>SRS-005</sdoc-autogen></sdoc-node-uid>
+  <sdoc-node-uid><sdoc-autogen>SRS-014</sdoc-autogen></sdoc-node-uid>
   
     <sdoc-node-field data-field-label="statement">
       <sdoc-autogen><div class="document">
-<p>Periscope shall let the user bind the board's CAN bus to a host SocketCAN interface before Run.</p>
+<p>Periscope shall attach LLDB over TCP to a gdb stub that is already running, at a host and port the user chooses from the menu bar, and shall default to localhost:1234.</p>
 </div>
 </sdoc-autogen>
     </sdoc-node-field>
@@ -4671,10 +4467,10 @@
 
     
     <sdoc-anchor
-  id="SSS-012"
-  data-anchor="SSS-012"
+  id="SSS-016"
+  data-anchor="SSS-016"
   node-role="requirement"
-  data-uid="SSS-012"
+  data-uid="SSS-016"
   
   
 >
@@ -4687,7 +4483,7 @@
   title="Click to copy"
   data-testid="section-anchor-button"
   data-copy-clipboard-target="button"
-  data-anchor-id="SSS-012"
+  data-anchor-id="SSS-016"
 >
   <span class="anchor_base_icon" data-copy-clipboard-target="copyIcon">
     <span class="svg_icon_not_hover_visible"><svg
@@ -4718,7 +4514,7 @@
 </svg></span>
   </span>
   <div class="copy_to_clipboard-cover" data-copy-clipboard-target="cover"></div>
-  <span class="anchor_button_text">SSS-012</span>
+  <span class="anchor_button_text">SSS-016</span>
 </div>
     </div></sdoc-anchor>
 
@@ -4728,25 +4524,25 @@
 
 <sdoc-node-content
   node-view="simple"
-  data-level="2.3"
+  data-level="2.4"
   data-testid="requirement-style-simple"
 >
   
   
   
   <sdoc-node-title
-    data-level="2.3"
+    data-level="2.4"
   >
-    <sdoc-autogen>2.3.&nbsp;CAN interface discovery</sdoc-autogen>
+    <sdoc-autogen>2.4.&nbsp;Attach without halting</sdoc-autogen>
   </sdoc-node-title>
 
 
   
-  <sdoc-node-uid><sdoc-autogen>SSS-012</sdoc-autogen></sdoc-node-uid>
+  <sdoc-node-uid><sdoc-autogen>SSS-016</sdoc-autogen></sdoc-node-uid>
   
     <sdoc-node-field data-field-label="statement">
       <sdoc-autogen><div class="document">
-<p>The software shall list the host's CAN interfaces from /sys/class/net entries whose type is 280 (ARPHRD_CAN).</p>
+<p>When attaching to a session it did not launch, the software shall connect LLDB with gdb-remote HOST:PORT and shall not halt or reset the target. Disconnect shall detach LLDB and leave that session running.</p>
 </div>
 </sdoc-autogen>
     </sdoc-node-field>
@@ -4772,10 +4568,10 @@
 
     
     <sdoc-anchor
-  id="SRS-005"
-  data-anchor="SRS-005"
+  id="SRS-014"
+  data-anchor="SRS-014"
   node-role="requirement"
-  data-uid="SRS-005"
+  data-uid="SRS-014"
   
   
 >
@@ -4788,7 +4584,7 @@
   title="Click to copy"
   data-testid="section-anchor-button"
   data-copy-clipboard-target="button"
-  data-anchor-id="SRS-005"
+  data-anchor-id="SRS-014"
 >
   <span class="anchor_base_icon" data-copy-clipboard-target="copyIcon">
     <span class="svg_icon_not_hover_visible"><svg
@@ -4819,7 +4615,7 @@
 </svg></span>
   </span>
   <div class="copy_to_clipboard-cover" data-copy-clipboard-target="cover"></div>
-  <span class="anchor_button_text">SRS-005</span>
+  <span class="anchor_button_text">SRS-014</span>
 </div>
     </div></sdoc-anchor>
 
@@ -4829,25 +4625,229 @@
 
 <sdoc-node-content
   node-view="simple"
-  data-level="5"
+  data-level="13"
   data-testid="requirement-style-simple"
 >
   
   
   
   <sdoc-node-title
-    data-level="5"
+    data-level="13"
   >
-    <sdoc-autogen>5.&nbsp;Attach to a SocketCAN interface</sdoc-autogen>
+    <sdoc-autogen>13.&nbsp;Attach to a running session</sdoc-autogen>
   </sdoc-node-title>
 
 
   
-  <sdoc-node-uid><sdoc-autogen>SRS-005</sdoc-autogen></sdoc-node-uid>
+  <sdoc-node-uid><sdoc-autogen>SRS-014</sdoc-autogen></sdoc-node-uid>
   
     <sdoc-node-field data-field-label="statement">
       <sdoc-autogen><div class="document">
-<p>Periscope shall let the user bind the board's CAN bus to a host SocketCAN interface before Run.</p>
+<p>Periscope shall attach LLDB over TCP to a gdb stub that is already running, at a host and port the user chooses from the menu bar, and shall default to localhost:1234.</p>
+</div>
+</sdoc-autogen>
+    </sdoc-node-field>
+</sdoc-node-content>
+
+
+    </sdoc-node>
+    </div>
+
+
+  </li></ul>
+
+  </li><li class="requirement-tree_branch">
+    <div class="requirement-tree_node">
+      
+
+
+
+  <sdoc-node
+    node-style="card"
+    node-role="requirement"
+      node-type="REQUIREMENT"
+    data-testid="node-requirement"
+  >
+
+    
+    <sdoc-anchor
+  id="SSS-017"
+  data-anchor="SSS-017"
+  node-role="requirement"
+  data-uid="SSS-017"
+  
+  
+>
+  
+  <div class="anchor_block" data-testid="anchor_hover_button">
+    
+      
+<div
+  class="anchor_button"
+  title="Click to copy"
+  data-testid="section-anchor-button"
+  data-copy-clipboard-target="button"
+  data-anchor-id="SSS-017"
+>
+  <span class="anchor_base_icon" data-copy-clipboard-target="copyIcon">
+    <span class="svg_icon_not_hover_visible"><svg
+  class="svg_icon"
+  viewBox="0 0 16 16"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.5"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="8" cy="3" r="1"></circle>
+  <line x1="8" y1="4" x2="8" y2="14.5"></line>
+  <path d="M5.5,6 C5.5,6 7,6 10.5,6 C10.5,6 5.5,6 5.5,6 Z"/>
+  <path d="M2,11 C3,10 3.5,9.5 3.5,9.5 C3.5,12 5,13 8,13 C11,13 12.5,12 12.5,9.5 C12.5,9.5 13,10 14,11"/>
+</svg></span>
+    <span class="svg_icon_hover_visible"><svg
+  class="svg_icon"
+  viewBox="0 0 16 16"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.5"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M8,2 L12,2 C13,2 14,3 14,4 L14,8 C14,9 13,10 12,10 L8,10 C7,10 6,9 6,8 L6,4 C6,3 7,2 8,2 Z"/>
+  <path d="M10,12 C10,13 9,14 8,14 L4,14 C3,14 2,13 2,12 L2,8 C2,7 3,6 4,6"/>
+</svg></span>
+  </span>
+  <div class="copy_to_clipboard-cover" data-copy-clipboard-target="cover"></div>
+  <span class="anchor_button_text">SSS-017</span>
+</div>
+    </div></sdoc-anchor>
+
+    
+    
+
+
+<sdoc-node-content
+  node-view="simple"
+  data-level="2.5"
+  data-testid="requirement-style-simple"
+>
+  
+  
+  
+  <sdoc-node-title
+    data-level="2.5"
+  >
+    <sdoc-autogen>2.5.&nbsp;QEMU tab while attached</sdoc-autogen>
+  </sdoc-node-title>
+
+
+  
+  <sdoc-node-uid><sdoc-autogen>SSS-017</sdoc-autogen></sdoc-node-uid>
+  
+    <sdoc-node-field data-field-label="statement">
+      <sdoc-autogen><div class="document">
+<p>The software shall hide the QEMU tab while attached to a session it did not launch.</p>
+</div>
+</sdoc-autogen>
+    </sdoc-node-field>
+</sdoc-node-content>
+
+
+    </sdoc-node>
+    </div>
+
+
+<ul class="requirement-tree requirement-tree_left"><li class="requirement-tree_branch">
+    <div class="requirement-tree_node">
+      
+
+
+
+  <sdoc-node
+    node-style="card"
+    node-role="requirement"
+      node-type="REQUIREMENT"
+    data-testid="node-requirement"
+  >
+
+    
+    <sdoc-anchor
+  id="SRS-014"
+  data-anchor="SRS-014"
+  node-role="requirement"
+  data-uid="SRS-014"
+  
+  
+>
+  
+  <div class="anchor_block" data-testid="anchor_hover_button">
+    
+      
+<div
+  class="anchor_button"
+  title="Click to copy"
+  data-testid="section-anchor-button"
+  data-copy-clipboard-target="button"
+  data-anchor-id="SRS-014"
+>
+  <span class="anchor_base_icon" data-copy-clipboard-target="copyIcon">
+    <span class="svg_icon_not_hover_visible"><svg
+  class="svg_icon"
+  viewBox="0 0 16 16"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.5"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="8" cy="3" r="1"></circle>
+  <line x1="8" y1="4" x2="8" y2="14.5"></line>
+  <path d="M5.5,6 C5.5,6 7,6 10.5,6 C10.5,6 5.5,6 5.5,6 Z"/>
+  <path d="M2,11 C3,10 3.5,9.5 3.5,9.5 C3.5,12 5,13 8,13 C11,13 12.5,12 12.5,9.5 C12.5,9.5 13,10 14,11"/>
+</svg></span>
+    <span class="svg_icon_hover_visible"><svg
+  class="svg_icon"
+  viewBox="0 0 16 16"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.5"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M8,2 L12,2 C13,2 14,3 14,4 L14,8 C14,9 13,10 12,10 L8,10 C7,10 6,9 6,8 L6,4 C6,3 7,2 8,2 Z"/>
+  <path d="M10,12 C10,13 9,14 8,14 L4,14 C3,14 2,13 2,12 L2,8 C2,7 3,6 4,6"/>
+</svg></span>
+  </span>
+  <div class="copy_to_clipboard-cover" data-copy-clipboard-target="cover"></div>
+  <span class="anchor_button_text">SRS-014</span>
+</div>
+    </div></sdoc-anchor>
+
+    
+    
+
+
+<sdoc-node-content
+  node-view="simple"
+  data-level="13"
+  data-testid="requirement-style-simple"
+>
+  
+  
+  
+  <sdoc-node-title
+    data-level="13"
+  >
+    <sdoc-autogen>13.&nbsp;Attach to a running session</sdoc-autogen>
+  </sdoc-node-title>
+
+
+  
+  <sdoc-node-uid><sdoc-autogen>SRS-014</sdoc-autogen></sdoc-node-uid>
+  
+    <sdoc-node-field data-field-label="statement">
+      <sdoc-autogen><div class="document">
+<p>Periscope shall attach LLDB over TCP to a gdb stub that is already running, at a host and port the user chooses from the menu bar, and shall default to localhost:1234.</p>
 </div>
 </sdoc-autogen>
     </sdoc-node-field>
@@ -4940,7 +4940,7 @@
   <sdoc-node-title
     data-level="7"
   >
-    <sdoc-autogen>7.&nbsp;QEMU with SocketCAN</sdoc-autogen>
+    <sdoc-autogen>7.&nbsp;Attach to a running QEMU</sdoc-autogen>
   </sdoc-node-title>
 
 
@@ -4949,7 +4949,7 @@
   
     <sdoc-node-field data-field-label="statement">
       <sdoc-autogen><div class="document">
-<p>Integration test: with vcan0 up, QEMU started with the CAN arguments stays running and accepts the gdb connection.</p>
+<p>Integration test: with qemu-system-e200 started outside Periscope, Connect to localhost:PORT attaches, the QEMU tab is hidden, and Disconnect detaches while that QEMU keeps running.</p>
 </div>
 </sdoc-autogen>
     </sdoc-node-field>
@@ -5137,16 +5137,16 @@
 
 <sdoc-node-content
   node-view="simple"
-  data-level="9"
+  data-level="8"
   data-testid="requirement-style-simple"
 >
   
   
   
   <sdoc-node-title
-    data-level="9"
+    data-level="8"
   >
-    <sdoc-autogen>9.&nbsp;Inspection tabs</sdoc-autogen>
+    <sdoc-autogen>8.&nbsp;Inspection tabs</sdoc-autogen>
   </sdoc-node-title>
 
 
@@ -5445,16 +5445,16 @@
 
 <sdoc-node-content
   node-view="simple"
-  data-level="12"
+  data-level="11"
   data-testid="requirement-style-simple"
 >
   
   
   
   <sdoc-node-title
-    data-level="12"
+    data-level="11"
   >
-    <sdoc-autogen>12.&nbsp;Debian package</sdoc-autogen>
+    <sdoc-autogen>11.&nbsp;Debian package</sdoc-autogen>
   </sdoc-node-title>
 
 
@@ -5753,16 +5753,16 @@
 
 <sdoc-node-content
   node-view="simple"
-  data-level="8"
+  data-level="7"
   data-testid="requirement-style-simple"
 >
   
   
   
   <sdoc-node-title
-    data-level="8"
+    data-level="7"
   >
-    <sdoc-autogen>8.&nbsp;Standard debugger keys</sdoc-autogen>
+    <sdoc-autogen>7.&nbsp;Standard debugger keys</sdoc-autogen>
   </sdoc-node-title>
 
 
@@ -5957,16 +5957,16 @@
 
 <sdoc-node-content
   node-view="simple"
-  data-level="7"
+  data-level="6"
   data-testid="requirement-style-simple"
 >
   
   
   
   <sdoc-node-title
-    data-level="7"
+    data-level="6"
   >
-    <sdoc-autogen>7.&nbsp;Breakpoints</sdoc-autogen>
+    <sdoc-autogen>6.&nbsp;Breakpoints</sdoc-autogen>
   </sdoc-node-title>
 
 
@@ -6161,16 +6161,16 @@
 
 <sdoc-node-content
   node-view="simple"
-  data-level="9"
+  data-level="8"
   data-testid="requirement-style-simple"
 >
   
   
   
   <sdoc-node-title
-    data-level="9"
+    data-level="8"
   >
-    <sdoc-autogen>9.&nbsp;Inspection tabs</sdoc-autogen>
+    <sdoc-autogen>8.&nbsp;Inspection tabs</sdoc-autogen>
   </sdoc-node-title>
 
 
@@ -6365,16 +6365,16 @@
 
 <sdoc-node-content
   node-view="simple"
-  data-level="9"
+  data-level="8"
   data-testid="requirement-style-simple"
 >
   
   
   
   <sdoc-node-title
-    data-level="9"
+    data-level="8"
   >
-    <sdoc-autogen>9.&nbsp;Inspection tabs</sdoc-autogen>
+    <sdoc-autogen>8.&nbsp;Inspection tabs</sdoc-autogen>
   </sdoc-node-title>
 
 
@@ -6569,16 +6569,16 @@
 
 <sdoc-node-content
   node-view="simple"
-  data-level="9"
+  data-level="8"
   data-testid="requirement-style-simple"
 >
   
   
   
   <sdoc-node-title
-    data-level="9"
+    data-level="8"
   >
-    <sdoc-autogen>9.&nbsp;Inspection tabs</sdoc-autogen>
+    <sdoc-autogen>8.&nbsp;Inspection tabs</sdoc-autogen>
   </sdoc-node-title>
 
 
@@ -6773,16 +6773,16 @@
 
 <sdoc-node-content
   node-view="simple"
-  data-level="9"
+  data-level="8"
   data-testid="requirement-style-simple"
 >
   
   
   
   <sdoc-node-title
-    data-level="9"
+    data-level="8"
   >
-    <sdoc-autogen>9.&nbsp;Inspection tabs</sdoc-autogen>
+    <sdoc-autogen>8.&nbsp;Inspection tabs</sdoc-autogen>
   </sdoc-node-title>
 
 

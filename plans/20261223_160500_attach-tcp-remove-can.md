@@ -22,4 +22,4 @@
 - [x] ui: Session menu bar with Connect dialog, no CAN selector, QEMU tab hidden when attached
 - [x] tests/qemu_session.rs: drop the CAN test, add an attach-to-external-QEMU test
 - [x] main.rs usage text
-- [ ] Docs, README and packaging description
+- [x] Docs, README and packaging description
