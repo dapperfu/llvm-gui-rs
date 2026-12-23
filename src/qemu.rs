@@ -1,6 +1,7 @@
 //! The board model: build the qemu-system-ppc command line and run it as a child.
 
 use std::io::{BufRead, BufReader};
+use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{self, Receiver};
@@ -81,7 +82,17 @@ impl Qemu {
     pub fn spawn(qemu: &Path, cfg: &QemuConfig) -> std::io::Result<Self> {
         let argv = args(cfg);
         let (read, write) = std::io::pipe()?;
-        let child = Command::new(qemu)
+        let mut cmd = Command::new(qemu);
+        /* Purpose: Kill QEMU when Periscope dies without running destructors (SIGTERM, SIGKILL, crash).
+         * Rationale: A leftover QEMU keeps the gdb port, and the next Run then fails.
+         * Reference: Req: SSS-014, plans/20261223_114633_periscope-egui-lldb-frontend.md */
+        unsafe {
+            cmd.pre_exec(|| {
+                libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL);
+                Ok(())
+            });
+        }
+        let child = cmd
             .args(&argv)
             .stdin(Stdio::null())
             .stdout(write.try_clone()?)
