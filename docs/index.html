@@ -25,8 +25,8 @@
 
   <div class="cards">
     <div class="card"><h3>LLDB engine</h3><p>Every debug action goes through <code>powerpc-unknown-eabi-lldb</code> from the e200 toolchain.</p></div>
-    <div class="card"><h3>QEMU on Run</h3><p>Forks <code>qemu-system-ppc -M devkit-mpc5744p</code> halted, with a gdb stub, then attaches.</p></div>
-    <div class="card"><h3>SocketCAN</h3><p>Binds the board's FlexCAN bus to a host interface such as <code>vcan0</code> before Run.</p></div>
+    <div class="card"><h3>QEMU on Run</h3><p>Forks <code>qemu-system-e200 -M devkit-mpc5744p</code> halted, with a gdb stub, then attaches.</p></div>
+    <div class="card"><h3>Attach over TCP</h3><p><b>Session &gt; Connect…</b> attaches to a session that is already running, at <code>localhost:1234</code> by default.</p></div>
     <div class="card"><h3>Familiar keys</h3><p><kbd>F5</kbd> <kbd>F9</kbd> <kbd>F10</kbd> <kbd>F11</kbd> <kbd>F12</kbd> work as in other IDEs.</p></div>
   </div>
 
@@ -38,9 +38,9 @@
   └──────┬───────────────────────┬───────────┘
    pipe: commands + output   fork, joined output
          │                       │
-  powerpc-unknown-eabi-lldb ── gdb-remote ── qemu-system-ppc
-                                             -M devkit-mpc5744p
-                                             └─ can-host-socketcan ─ vcan0</code></pre>
+  powerpc-unknown-eabi-lldb ── gdb-remote ── qemu-system-e200
+                     HOST:PORT               -M devkit-mpc5744p
+                                             (forked by Run, or already running)</code></pre>
   <p>The e200 toolchain has no <code>liblldb</code>, Python or <code>lldb-dap</code>, so Periscope drives the LLDB command line. Each command is followed by a comment line (<code># PERISCOPE-SYNC n</code>). LLDB echoes that comment, which marks where the command's output ends. Process state changes (<code>Process 1 stopped</code>) arrive asynchronously. After each stop, Periscope reads the location from a fresh <code>thread backtrace</code>. Disassembly comes from <code>llvm-objdump</code>, because LLDB 24 does not decode most VLE instructions.</p>
 
   <h2>Known limits</h2>
