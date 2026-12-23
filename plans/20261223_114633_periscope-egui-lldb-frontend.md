@@ -52,7 +52,7 @@ child of the GUI.
 - [x] Generate requirements HTML into `reqs/html/`
 - [x] Cargo project skeleton (`Cargo.toml`, `src/main.rs`)
 - [x] Build-folder scanner (`src/project.rs`)
-- [ ] Settings persistence (`src/settings.rs`)
+- [x] Settings persistence (`src/settings.rs`)
 - [ ] LLDB CLI session over pipes (`src/lldb/session.rs`)
 - [ ] LLDB output parsers (`src/lldb/parse.rs`)
 - [ ] QEMU launcher with SocketCAN (`src/qemu.rs`)

@@ -2,6 +2,7 @@
 //! in the e200 QEMU board model.
 
 mod project;
+mod settings;
 
 fn main() {
     println!("periscope");
