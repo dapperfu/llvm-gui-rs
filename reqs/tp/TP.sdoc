@@ -24,13 +24,11 @@ RELATIONS:
 UID: TP-002
 TITLE: QEMU arguments
 STATEMENT: >>>
-Unit test: the argument list without CAN, and with CAN interface vcan0, matches IRS-012 exactly.
+Unit test: the argument list for a gdb port and extra arguments matches SSS-010 exactly.
 <<<
 RELATIONS:
 - TYPE: Parent
   VALUE: SSS-010
-- TYPE: Parent
-  VALUE: SSS-011
 
 [REQUIREMENT]
 UID: TP-003
@@ -88,15 +86,17 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: TP-011
-TITLE: QEMU with SocketCAN
+TITLE: Attach to a running QEMU
 STATEMENT: >>>
-Integration test: with vcan0 up, QEMU started with the CAN arguments stays running and accepts the gdb connection.
+Integration test: with qemu-system-e200 started outside Periscope, Connect to localhost:PORT attaches, the QEMU tab is hidden, and Disconnect detaches while that QEMU keeps running.
 <<<
 RELATIONS:
 - TYPE: Parent
-  VALUE: SSS-011
+  VALUE: SSS-015
 - TYPE: Parent
-  VALUE: SSS-012
+  VALUE: SSS-016
+- TYPE: Parent
+  VALUE: SSS-017
 
 [REQUIREMENT]
 UID: TP-012
