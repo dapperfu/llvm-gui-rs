@@ -55,7 +55,7 @@ child of the GUI.
 - [x] Settings persistence (`src/settings.rs`)
 - [x] LLDB CLI session over pipes (`src/lldb/session.rs`)
 - [x] LLDB output parsers (`src/lldb/parse.rs`)
-- [ ] QEMU launcher with SocketCAN (`src/qemu.rs`)
+- [x] QEMU launcher with SocketCAN (`src/qemu.rs`)
 - [ ] Debugger controller (`src/debugger.rs`)
 - [ ] GUI: source view, toolbar, keys, tabs (`src/ui/*`)
 - [ ] Disassembly via llvm-objdump (`src/disasm.rs`)

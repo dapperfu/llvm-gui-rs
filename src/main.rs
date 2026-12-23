@@ -4,6 +4,7 @@
 mod project;
 mod settings;
 mod lldb;
+mod qemu;
 
 fn main() {
     println!("periscope");
