@@ -1,0 +1,347 @@
+[DOCUMENT]
+TITLE: Periscope Software Requirements
+
+[TEXT]
+STATEMENT: >>>
+Software requirements for the periscope binary. Each refines one or more system requirements in SRS.
+<<<
+
+[SECTION]
+TITLE: Build folder
+
+[REQUIREMENT]
+UID: SSS-001
+TITLE: Find the ELF
+STATEMENT: >>>
+When a build folder is opened, the software shall list every ELF file at its top level, and select the one named after the folder if present, else the newest.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-003
+
+[REQUIREMENT]
+UID: SSS-002
+TITLE: Find the map file
+STATEMENT: >>>
+The software shall find the .map file with the same stem as the selected ELF and show it in a Map tab.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-003
+
+[REQUIREMENT]
+UID: SSS-003
+TITLE: Source file list
+STATEMENT: >>>
+The software shall list the C, C++, header and assembly sources under the build folder, skipping build outputs, and open a chosen file in the source view.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-003
+
+[REQUIREMENT]
+UID: SSS-004
+TITLE: Loaded state
+STATEMENT: >>>
+After the ELF is loaded into LLDB with target create, the software shall show the state Loaded and enable Run.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-004
+
+[/SECTION]
+
+[SECTION]
+TITLE: QEMU
+
+[REQUIREMENT]
+UID: SSS-010
+TITLE: QEMU command line
+STATEMENT: >>>
+On Run the software shall fork qemu-system-ppc with -M devkit-mpc5744p, -kernel set to the ELF, -S, -gdb tcp::PORT, -nographic, and the user's extra arguments.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-004
+
+[REQUIREMENT]
+UID: SSS-011
+TITLE: SocketCAN arguments
+STATEMENT: >>>
+When a CAN interface is selected, the software shall add a can-bus object, a can-host-socketcan object bound to that interface, and canbus0 and ext-12v=on on the machine.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-005
+
+[REQUIREMENT]
+UID: SSS-012
+TITLE: CAN interface discovery
+STATEMENT: >>>
+The software shall list the host's CAN interfaces from /sys/class/net entries whose type is 280 (ARPHRD_CAN).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-005
+
+[REQUIREMENT]
+UID: SSS-013
+TITLE: Attach after Run
+STATEMENT: >>>
+After QEMU starts, the software shall connect LLDB with gdb-remote to the port and show the stop location.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-004
+
+[REQUIREMENT]
+UID: SSS-014
+TITLE: QEMU output and lifetime
+STATEMENT: >>>
+The software shall show QEMU's output in a QEMU tab, and kill QEMU when the user presses Stop Session or quits.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-004
+- TYPE: Parent
+  VALUE: SRS-013
+
+[/SECTION]
+
+[SECTION]
+TITLE: LLDB session
+
+[REQUIREMENT]
+UID: SSS-020
+TITLE: Command framing
+STATEMENT: >>>
+The software shall send each LLDB command followed by a unique comment line and treat LLDB's echo of that comment as the end of the command's output.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-001
+
+[REQUIREMENT]
+UID: SSS-021
+TITLE: Interrupt
+STATEMENT: >>>
+On Stop (Shift+F5) while the target runs, the software shall send SIGINT to LLDB so that it halts the target.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-008
+
+[REQUIREMENT]
+UID: SSS-022
+TITLE: Non-blocking interface
+STATEMENT: >>>
+LLDB shall run on a worker thread so the interface stays responsive while the target runs.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-002
+
+[REQUIREMENT]
+UID: SSS-023
+TITLE: Stop location
+STATEMENT: >>>
+After every stop the software shall parse the file, line, function and address of frame 0 from LLDB's output, open that file and highlight that line.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-006
+
+[REQUIREMENT]
+UID: SSS-024
+TITLE: Path maps
+STATEMENT: >>>
+The software shall send each saved path map to LLDB as settings append target.source-map and apply the same map when opening files.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-010
+
+[/SECTION]
+
+[SECTION]
+TITLE: Execution control
+
+[REQUIREMENT]
+UID: SSS-030
+TITLE: Key bindings
+STATEMENT: >>>
+F5 shall send continue, Shift+F5 interrupt, F9 toggle a breakpoint on the cursor line, F10 thread step-over, F11 thread step-in, Shift+F11 thread step-out, and F12 thread step-inst.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-008
+
+[REQUIREMENT]
+UID: SSS-031
+TITLE: Toolbar
+STATEMENT: >>>
+A toolbar shall offer the same actions as the keys, each labelled with its key.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-008
+
+[REQUIREMENT]
+UID: SSS-032
+TITLE: Breakpoint gutter
+STATEMENT: >>>
+Clicking the gutter of a source line shall toggle a software breakpoint there with breakpoint set -f FILE -l LINE, or delete it.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-007
+
+[REQUIREMENT]
+UID: SSS-033
+TITLE: Breakpoints before Run
+STATEMENT: >>>
+Breakpoints set while only Loaded shall be created in LLDB at once and stay set when the process attaches.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-007
+
+[/SECTION]
+
+[SECTION]
+TITLE: Tabs
+
+[REQUIREMENT]
+UID: SSS-040
+TITLE: Disassembly tab
+STATEMENT: >>>
+The Disassembly tab shall show llvm-objdump -d -S output for the function around the PC and mark the PC line.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-009
+
+[REQUIREMENT]
+UID: SSS-041
+TITLE: Registers tab
+STATEMENT: >>>
+The Registers tab shall show register read output, refreshed on every stop.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-009
+
+[REQUIREMENT]
+UID: SSS-042
+TITLE: Memory tab
+STATEMENT: >>>
+The Memory tab shall read a user-given address or expression and length with memory read and show it as hex and ASCII.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-009
+
+[REQUIREMENT]
+UID: SSS-043
+TITLE: Locals and watch tab
+STATEMENT: >>>
+The Locals tab shall show frame variable output, and evaluate each user watch expression with expression on every stop.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-009
+
+[REQUIREMENT]
+UID: SSS-044
+TITLE: Call stack tab
+STATEMENT: >>>
+The Call Stack tab shall list frames from thread backtrace; selecting one shall run frame select and show its source.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-009
+
+[REQUIREMENT]
+UID: SSS-045
+TITLE: Console tab
+STATEMENT: >>>
+The Console tab shall show every command and its output, and send any command the user types to LLDB.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-009
+
+[/SECTION]
+
+[SECTION]
+TITLE: Settings
+
+[REQUIREMENT]
+UID: SSS-050
+TITLE: Settings file
+STATEMENT: >>>
+The software shall store per-folder settings in .periscope.toml in the build folder: ELF name, breakpoints, CAN interface, gdb port, extra QEMU arguments, path maps and watches.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-011
+
+[REQUIREMENT]
+UID: SSS-051
+TITLE: Last folder
+STATEMENT: >>>
+The software shall remember the last opened build folder and the toolchain directory in the user's configuration directory.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-011
+
+[REQUIREMENT]
+UID: SSS-052
+TITLE: Folder on the command line
+STATEMENT: >>>
+The software shall open a build folder given as its first command-line argument.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-003
+
+[/SECTION]
+
+[SECTION]
+TITLE: Errors
+
+[REQUIREMENT]
+UID: SSS-060
+TITLE: Error reporting
+STATEMENT: >>>
+A missing tool, a QEMU exit, a failed connect or an LLDB error line shall appear in the status bar and the Console tab with its original text.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-013
+
+[/SECTION]
+
+[SECTION]
+TITLE: Packaging
+
+[REQUIREMENT]
+UID: SSS-070
+TITLE: Install path
+STATEMENT: >>>
+The package shall install the binary as /opt/e200-toolchain/bin/periscope and a desktop entry.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-012
+
+[REQUIREMENT]
+UID: SSS-071
+TITLE: Package filename
+STATEMENT: >>>
+The package file shall be named periscope_YYYYMMDDHHMMSS.COMMIT.deb, with .+dirty before .deb when the worktree is dirty; the time is the committer date in UTC and COMMIT the first 12 hex digits of HEAD. Packaging shall fail without git metadata.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-012
