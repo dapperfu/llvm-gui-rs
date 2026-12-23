@@ -57,7 +57,7 @@ child of the GUI.
 - [x] LLDB output parsers (`src/lldb/parse.rs`)
 - [x] QEMU launcher with SocketCAN (`src/qemu.rs`)
 - [x] Debugger controller (`src/debugger.rs`)
-- [ ] GUI: source view, toolbar, keys, tabs (`src/ui/*`)
+- [x] GUI: source view, toolbar, keys, tabs (`src/ui/*`)
 - [x] Disassembly via llvm-objdump (`src/disasm.rs`)
 - [x] Integration test against Hello_World_FreeRTOS in QEMU
 - [ ] Debian packaging script and its tests (`packaging/`)

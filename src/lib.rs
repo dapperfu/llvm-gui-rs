@@ -7,3 +7,4 @@ pub mod lldb;
 pub mod project;
 pub mod qemu;
 pub mod settings;
+pub mod ui;
