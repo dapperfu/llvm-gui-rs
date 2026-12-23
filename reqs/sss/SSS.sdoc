@@ -6,7 +6,7 @@ STATEMENT: >>>
 Software requirements for the periscope binary. Each refines one or more system requirements in SRS.
 <<<
 
-[SECTION]
+[[SECTION]]
 TITLE: Build folder
 
 [REQUIREMENT]
@@ -49,9 +49,9 @@ RELATIONS:
 - TYPE: Parent
   VALUE: SRS-004
 
-[/SECTION]
+[[/SECTION]]
 
-[SECTION]
+[[SECTION]]
 TITLE: QEMU
 
 [REQUIREMENT]
@@ -106,9 +106,9 @@ RELATIONS:
 - TYPE: Parent
   VALUE: SRS-013
 
-[/SECTION]
+[[/SECTION]]
 
-[SECTION]
+[[SECTION]]
 TITLE: LLDB session
 
 [REQUIREMENT]
@@ -161,9 +161,9 @@ RELATIONS:
 - TYPE: Parent
   VALUE: SRS-010
 
-[/SECTION]
+[[/SECTION]]
 
-[SECTION]
+[[SECTION]]
 TITLE: Execution control
 
 [REQUIREMENT]
@@ -206,9 +206,9 @@ RELATIONS:
 - TYPE: Parent
   VALUE: SRS-007
 
-[/SECTION]
+[[/SECTION]]
 
-[SECTION]
+[[SECTION]]
 TITLE: Tabs
 
 [REQUIREMENT]
@@ -271,9 +271,9 @@ RELATIONS:
 - TYPE: Parent
   VALUE: SRS-009
 
-[/SECTION]
+[[/SECTION]]
 
-[SECTION]
+[[SECTION]]
 TITLE: Settings
 
 [REQUIREMENT]
@@ -306,9 +306,9 @@ RELATIONS:
 - TYPE: Parent
   VALUE: SRS-003
 
-[/SECTION]
+[[/SECTION]]
 
-[SECTION]
+[[SECTION]]
 TITLE: Errors
 
 [REQUIREMENT]
@@ -321,9 +321,9 @@ RELATIONS:
 - TYPE: Parent
   VALUE: SRS-013
 
-[/SECTION]
+[[/SECTION]]
 
-[SECTION]
+[[SECTION]]
 TITLE: Packaging
 
 [REQUIREMENT]
@@ -346,4 +346,4 @@ RELATIONS:
 - TYPE: Parent
   VALUE: SRS-012
 
-[/SECTION]
+[[/SECTION]]
