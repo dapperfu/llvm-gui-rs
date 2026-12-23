@@ -1,4 +1,4 @@
-//! The board model: build the qemu-system-ppc command line and run it as a child.
+//! The board model: build the qemu-system-e200 command line and run it as a child.
 
 use std::io::{BufRead, BufReader};
 use std::os::unix::process::CommandExt;
@@ -7,37 +7,23 @@ use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{self, Receiver};
 use std::thread;
 
+pub const BINARY: &str = "qemu-system-e200";
 pub const MACHINE: &str = "devkit-mpc5744p";
-const ARPHRD_CAN: &str = "280";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct QemuConfig {
     pub elf: PathBuf,
     pub gdb_port: u16,
-    pub can_interface: Option<String>,
     pub extra_args: Vec<String>,
 }
 
 /// Purpose: The full QEMU argument list for a debug session.
 /// Rationale: -S holds the core at reset so LLDB attaches before the first instruction; -nographic keeps QEMU headless and sends serial to its output, which the QEMU tab shows.
 /// Reference: Req: SSS-010, plans/20261223_114633_periscope-egui-lldb-frontend.md
-/// Reference: Req: SSS-011, plans/20261223_114633_periscope-egui-lldb-frontend.md
-/// Reference: Req: IRS-012, plans/20261223_114633_periscope-egui-lldb-frontend.md
 pub fn args(cfg: &QemuConfig) -> Vec<String> {
-    let mut machine = MACHINE.to_string();
-    let mut a: Vec<String> = Vec::new();
-    if let Some(ifname) = cfg.can_interface.as_deref().filter(|s| !s.is_empty()) {
-        machine.push_str(",canbus0=canbus0,ext-12v=on");
-        a.extend([
-            "-object".into(),
-            "can-bus,id=canbus0".into(),
-            "-object".into(),
-            format!("can-host-socketcan,id=canhost0,if={ifname},canbus=canbus0"),
-        ]);
-    }
     let mut out = vec![
         "-M".into(),
-        machine,
+        MACHINE.into(),
         "-kernel".into(),
         cfg.elf.display().to_string(),
         "-S".into(),
@@ -47,26 +33,8 @@ pub fn args(cfg: &QemuConfig) -> Vec<String> {
         "-monitor".into(),
         "none".into(),
     ];
-    out.extend(a);
     out.extend(cfg.extra_args.iter().cloned());
     out
-}
-
-/// Purpose: List host CAN interfaces for the SocketCAN selector.
-/// Rationale: /sys/class/net/IF/type is 280 for every CAN device, real or virtual, with no extra dependency.
-/// Reference: Req: SSS-012, plans/20261223_114633_periscope-egui-lldb-frontend.md
-pub fn can_interfaces() -> Vec<String> {
-    let mut v: Vec<String> = std::fs::read_dir("/sys/class/net")
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter(|e| {
-            std::fs::read_to_string(e.path().join("type")).is_ok_and(|t| t.trim() == ARPHRD_CAN)
-        })
-        .map(|e| e.file_name().to_string_lossy().to_string())
-        .collect();
-    v.sort();
-    v
 }
 
 pub struct Qemu {
@@ -134,21 +102,19 @@ impl Drop for Qemu {
 mod tests {
     use super::*;
 
-    /// Purpose: Verify the QEMU arguments with and without SocketCAN.
-    /// Reference: Req: TP-002, plans/20261223_114633_periscope-egui-lldb-frontend.md
+    /// Purpose: Verify the QEMU arguments with and without extra arguments.
+    /// Reference: Req: TP-002, plans/20261223_160500_attach-tcp-remove-can.md
     #[test]
     fn qemu_args() {
-        let mut cfg = QemuConfig { elf: "/b/a.elf".into(), gdb_port: 1234, can_interface: None, extra_args: vec![] };
+        let mut cfg = QemuConfig { elf: "/b/a.elf".into(), gdb_port: 1234, extra_args: vec![] };
         assert_eq!(
             args(&cfg).join(" "),
             "-M devkit-mpc5744p -kernel /b/a.elf -S -gdb tcp::1234 -nographic -monitor none"
         );
-        cfg.can_interface = Some("vcan0".into());
         cfg.extra_args = vec!["-icount".into(), "shift=4".into()];
         assert_eq!(
             args(&cfg).join(" "),
-            "-M devkit-mpc5744p,canbus0=canbus0,ext-12v=on -kernel /b/a.elf -S -gdb tcp::1234 -nographic -monitor none \
-             -object can-bus,id=canbus0 -object can-host-socketcan,id=canhost0,if=vcan0,canbus=canbus0 -icount shift=4"
+            "-M devkit-mpc5744p -kernel /b/a.elf -S -gdb tcp::1234 -nographic -monitor none -icount shift=4"
         );
     }
 }

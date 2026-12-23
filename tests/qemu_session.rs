@@ -12,7 +12,7 @@ const EXAMPLE: &str = "/projects/DEVKIT-MPC5744P-Examples/examples/basics/Hello_
 /// QEMU sessions share gdb ports and CPU; run them one at a time.
 static SERIAL: Mutex<()> = Mutex::new(());
 
-fn setup(port: u16, can: Option<&str>) -> Option<(Debugger, PathBuf, tempfile::TempDir)> {
+fn setup(port: u16) -> Option<(Debugger, PathBuf, tempfile::TempDir)> {
     let cfg = AppConfig::default();
     if !cfg.tool("powerpc-unknown-eabi-lldb").exists() || !Path::new(EXAMPLE).exists() {
         eprintln!("skipped: toolchain or example missing");
@@ -27,7 +27,6 @@ fn setup(port: u16, can: Option<&str>) -> Option<(Debugger, PathBuf, tempfile::T
     let main_c = PathBuf::from(format!("{EXAMPLE}/src/main.c"));
     let s = periscope::settings::ProjectSettings {
         gdb_port: port,
-        can_interface: can.map(str::to_string),
         ..Default::default()
     };
     s.save(&root).unwrap();
@@ -55,7 +54,7 @@ fn settle(d: &mut Debugger) {
 #[test]
 fn debug_session_in_qemu() {
     let _g = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
-    let Some((mut d, main_c, _tmp)) = setup(23461, None) else { return };
+    let Some((mut d, main_c, _tmp)) = setup(23461) else { return };
     wait(&mut d, "Loaded", |d| d.state == State::Loaded);
 
     d.toggle_breakpoint(&main_c, 160);
@@ -107,19 +106,34 @@ fn debug_session_in_qemu() {
     assert_eq!(d.state, State::Loaded);
 }
 
-/// Purpose: Verify QEMU with SocketCAN keeps running and accepts the attach.
-/// Reference: Req: TP-011, plans/20261223_114633_periscope-egui-lldb-frontend.md
+/// Purpose: Verify attaching to a QEMU started outside Periscope: it is left running, the QEMU tab has nothing, and Disconnect only detaches.
+/// Reference: Req: TP-011, plans/20261223_160500_attach-tcp-remove-can.md
 #[test]
-fn qemu_with_socketcan() {
+fn attach_to_running_qemu() {
     let _g = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
-    if !periscope::qemu::can_interfaces().iter().any(|i| i == "vcan0") {
-        eprintln!("skipped: vcan0 is not up");
-        return;
-    }
-    let Some((mut d, _main_c, _tmp)) = setup(23462, Some("vcan0")) else { return };
+    let Some((mut d, _main_c, _tmp)) = setup(23462) else { return };
     wait(&mut d, "Loaded", |d| d.state == State::Loaded);
-    d.run();
-    wait(&mut d, "attach stop", |d| d.state == State::Stopped && !d.frames.is_empty());
-    assert!(d.qemu_command.contains("if=vcan0"), "{}", d.qemu_command);
+    let elf = d.elf().unwrap().to_path_buf();
+    let cfg = periscope::qemu::QemuConfig { elf, gdb_port: 23462, extra_args: vec![] };
+    let mut cmd = std::process::Command::new(d.tool(periscope::qemu::BINARY));
+    cmd.args(periscope::qemu::args(&cfg)).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
+    let mut q = cmd.spawn().expect("start qemu");
+    std::thread::sleep(Duration::from_millis(500));
+
+    d.attach("localhost:23462");
+    assert!(d.attached);
+    wait(&mut d, "running after attach", |d| d.state == State::Running);
+    assert!(d.qemu_log.is_empty());
+
+    d.interrupt();
+    wait(&mut d, "interrupt", |d| d.state == State::Stopped && !d.frames.is_empty());
+    assert_eq!(d.settings.remote, "localhost:23462");
+
     d.stop_session();
+    assert!(!d.attached);
+    assert_eq!(d.state, State::Loaded);
+    std::thread::sleep(Duration::from_millis(300));
+    assert!(q.try_wait().unwrap().is_none(), "Disconnect must not kill a QEMU Periscope did not start");
+    q.kill().ok();
+    q.wait().ok();
 }

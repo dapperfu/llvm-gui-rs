@@ -31,7 +31,6 @@ pub struct ProjectSettings {
     /// HOST:PORT for Session > Connect…, the gdb stub of a session Periscope did not start.
     /// Reference: Req: SSS-015, plans/20261223_160500_attach-tcp-remove-can.md
     pub remote: String,
-    pub can_interface: Option<String>,
     pub qemu_extra_args: Vec<String>,
     pub breakpoints: Vec<Breakpoint>,
     pub path_maps: Vec<PathMap>,
@@ -44,7 +43,6 @@ impl Default for ProjectSettings {
             elf: None,
             gdb_port: 1234,
             remote: DEFAULT_REMOTE.into(),
-            can_interface: None,
             qemu_extra_args: Vec::new(),
             breakpoints: Vec::new(),
             path_maps: Vec::new(),
@@ -134,7 +132,6 @@ mod tests {
             elf: Some("a.elf".into()),
             gdb_port: 4321,
             remote: "board:2345".into(),
-            can_interface: Some("vcan0".into()),
             qemu_extra_args: vec!["-icount".into(), "shift=4".into()],
             breakpoints: vec![Breakpoint { file: "src/main.c".into(), line: 160 }],
             path_maps: vec![PathMap { from: "/build".into(), to: "/home/x".into() }],

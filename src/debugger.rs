@@ -265,10 +265,9 @@ impl Debugger {
         let cfg = QemuConfig {
             elf,
             gdb_port: self.settings.gdb_port,
-            can_interface: self.settings.can_interface.clone(),
             extra_args: self.settings.qemu_extra_args.clone(),
         };
-        match Qemu::spawn(&self.tool("qemu-system-ppc"), &cfg) {
+        match Qemu::spawn(&self.tool(qemu::BINARY), &cfg) {
             Ok(q) => {
                 self.qemu_command = q.command_line.clone();
                 push_capped(&mut self.qemu_log, format!("$ {}", q.command_line));
@@ -584,10 +583,6 @@ impl Debugger {
 
     pub fn busy(&self) -> bool {
         !self.pending.is_empty() || matches!(self.state, State::Running | State::Connecting)
-    }
-
-    pub fn can_interfaces(&self) -> Vec<String> {
-        qemu::can_interfaces()
     }
 }
 

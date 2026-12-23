@@ -16,10 +16,10 @@
 
 - [x] Save this plan in `plans/`
 - [x] Requirements: remove SRS-005, SSS-011, SSS-012 and IRS-012; drop CAN from SRS-011, SSS-050 and IRS-020; rename the binary in SSS-010; add attach requirements SRS-014, SSS-015, SSS-016, SSS-017 and IRS-013; update TP-002 and replace TP-011 with the attach test
-- [ ] qemu.rs: binary name, no CAN arguments, no interface discovery
-- [ ] settings.rs: remove `can_interface`, add `remote` (default `localhost:1234`)
-- [ ] debugger.rs: `attach(target)`, the `attached` flag, detach on stop_session, remove can_interfaces
+- [x] qemu.rs: binary name, no CAN arguments, no interface discovery
+- [x] settings.rs: remove `can_interface`, add `remote` (default `localhost:1234`)
+- [x] debugger.rs: `attach(target)`, the `attached` flag, detach on stop_session, remove can_interfaces
 - [x] ui: Session menu bar with Connect dialog, no CAN selector, QEMU tab hidden when attached
-- [ ] tests/qemu_session.rs: drop the CAN test, add an attach-to-external-QEMU test
+- [x] tests/qemu_session.rs: drop the CAN test, add an attach-to-external-QEMU test
 - [ ] main.rs usage text
 - [ ] Docs, README and packaging description
