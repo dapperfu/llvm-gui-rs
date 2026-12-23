@@ -3,7 +3,7 @@ TITLE: Periscope Interface Requirements
 
 [TEXT]
 STATEMENT: >>>
-External interfaces of Periscope: the LLDB command line, QEMU, SocketCAN, the settings file and the llvm-objdump disassembler.
+External interfaces of Periscope: the LLDB command line, QEMU, the settings file and the llvm-objdump disassembler.
 <<<
 
 [REQUIREMENT]
@@ -50,7 +50,7 @@ RELATIONS:
 UID: IRS-010
 TITLE: QEMU executable
 STATEMENT: >>>
-Periscope shall run TOOLCHAIN/bin/qemu-system-ppc as a child process with its output joined into one pipe.
+Periscope shall run TOOLCHAIN/bin/qemu-system-e200 as a child process with its output joined into one pipe.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -67,20 +67,20 @@ RELATIONS:
   VALUE: SSS-013
 
 [REQUIREMENT]
-UID: IRS-012
-TITLE: QEMU CAN objects
+UID: IRS-013
+TITLE: Remote gdb stub
 STATEMENT: >>>
-For interface IF Periscope shall pass "-object can-bus,id=canbus0 -object can-host-socketcan,id=canhost0,if=IF,canbus=canbus0" and append ",canbus0=canbus0,ext-12v=on" to the -M value.
+To attach to a running session Periscope shall send gdb-remote HOST:PORT once, with HOST:PORT as the user entered it, and report LLDB's error if the connection fails. To leave it, Periscope shall send process detach.
 <<<
 RELATIONS:
 - TYPE: Parent
-  VALUE: SSS-011
+  VALUE: SSS-016
 
 [REQUIREMENT]
 UID: IRS-020
 TITLE: Settings file format
 STATEMENT: >>>
-.periscope.toml shall be TOML with keys elf, gdb_port, can_interface, qemu_extra_args, breakpoints (array of file and line), path_maps (array of from and to) and watches (array of strings). Unknown keys shall be ignored.
+.periscope.toml shall be TOML with keys elf, gdb_port, remote, qemu_extra_args, breakpoints (array of file and line), path_maps (array of from and to) and watches (array of strings). Unknown keys shall be ignored.
 <<<
 RELATIONS:
 - TYPE: Parent
