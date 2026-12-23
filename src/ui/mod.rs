@@ -164,7 +164,7 @@ impl App {
             if ui.add_enabled(stopped || can_run, egui::Button::new("Continue F5")).clicked() {
                 self.dbg.continue_();
             }
-            if ui.add_enabled(st == State::Running, egui::Button::new("Stop ⇧F5")).clicked() {
+            if ui.add_enabled(st == State::Running, egui::Button::new("Stop Shift+F5")).clicked() {
                 self.dbg.interrupt();
             }
             if ui.add_enabled(self.source.cursor_line.is_some(), egui::Button::new("Breakpoint F9")).clicked() {
@@ -176,7 +176,7 @@ impl App {
             if ui.add_enabled(stopped, egui::Button::new("Into F11")).clicked() {
                 self.dbg.step_into();
             }
-            if ui.add_enabled(stopped, egui::Button::new("Out ⇧F11")).clicked() {
+            if ui.add_enabled(stopped, egui::Button::new("Out Shift+F11")).clicked() {
                 self.dbg.step_out();
             }
             if ui.add_enabled(stopped, egui::Button::new("Step F12")).on_hover_text("One instruction").clicked() {
@@ -214,7 +214,7 @@ impl App {
             let mut remove = None;
             for (i, m) in self.dbg.settings.path_maps.iter().enumerate() {
                 ui.horizontal(|ui| {
-                    if ui.small_button("✕").clicked() {
+                    if ui.small_button("x").clicked() {
                         remove = Some(i);
                     }
                     ui.monospace(format!("{} → {}", m.from, m.to));
@@ -254,12 +254,12 @@ impl App {
     fn status_bar(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
             let (color, label) = match self.dbg.state {
-                State::Running => (egui::Color32::from_rgb(80, 200, 120), "● Running"),
-                State::Stopped => (egui::Color32::from_rgb(255, 200, 40), "● Stopped"),
-                State::Connecting => (egui::Color32::LIGHT_BLUE, "● Connecting"),
-                State::Loaded => (egui::Color32::LIGHT_GRAY, "● Loaded"),
-                State::Exited => (egui::Color32::GRAY, "● Exited"),
-                State::NoProject => (egui::Color32::DARK_GRAY, "● No build folder"),
+                State::Running => (egui::Color32::from_rgb(80, 200, 120), "RUNNING"),
+                State::Stopped => (egui::Color32::from_rgb(255, 200, 40), "STOPPED"),
+                State::Connecting => (egui::Color32::LIGHT_BLUE, "CONNECTING"),
+                State::Loaded => (egui::Color32::LIGHT_GRAY, "LOADED"),
+                State::Exited => (egui::Color32::GRAY, "EXITED"),
+                State::NoProject => (egui::Color32::DARK_GRAY, "NO BUILD FOLDER"),
             };
             ui.label(RichText::new(label).color(color).strong());
             if let Some((f, l)) = &self.dbg.location {
@@ -297,7 +297,7 @@ impl eframe::App for App {
             ui.add_space(2.0);
         });
         egui::TopBottomPanel::bottom("status").show(ctx, |ui| self.status_bar(ui));
-        egui::SidePanel::left("files").default_width(260.0).resizable(true).show(ctx, |ui| self.side_panel(ui));
+        egui::SidePanel::left("files").default_width(220.0).resizable(true).show(ctx, |ui| self.side_panel(ui));
         egui::TopBottomPanel::bottom("tabs").resizable(true).default_height(300.0).show(ctx, |ui| {
             ui.horizontal(|ui| {
                 for t in tabs::ALL {
