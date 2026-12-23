@@ -10,7 +10,7 @@ External interfaces of Periscope: the LLDB command line, QEMU, SocketCAN, the se
 UID: IRS-001
 TITLE: LLDB executable
 STATEMENT: >>>
-Periscope shall run TOOLCHAIN/bin/powerpc-unknown-eabi-lldb with standard input, and standard output and standard error joined into one pipe. TOOLCHAIN defaults to /opt/e200-toolchain and is configurable.
+Periscope shall run TOOLCHAIN/bin/powerpc-unknown-eabi-lldb in its asynchronous pipe mode with standard input, and standard output and standard error joined into one pipe. TOOLCHAIN defaults to /opt/e200-toolchain and is configurable.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -30,7 +30,7 @@ RELATIONS:
 UID: IRS-003
 TITLE: LLDB stop report
 STATEMENT: >>>
-Periscope relies on LLDB stop reports containing a line of the form "frame #0: 0xADDR MODULE`FUNCTION[ + OFFSET] at FILE:LINE[:COLUMN]".
+Periscope relies on LLDB printing "Process N resuming", "Process N stopped" and "Process N exited" asynchronously, and on thread backtrace printing frames of the form "frame #K: 0xADDR MODULE`FUNCTION[(ARGS)][ + OFFSET][ at FILE:LINE[:COLUMN]]".
 <<<
 RELATIONS:
 - TYPE: Parent
