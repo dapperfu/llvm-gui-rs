@@ -125,7 +125,7 @@ RELATIONS:
 UID: SSS-021
 TITLE: Interrupt
 STATEMENT: >>>
-On Stop (Shift+F5) while the target runs, the software shall send SIGINT to LLDB so that it halts the target.
+On Stop (Shift+F5) while the target runs, the software shall send process interrupt to LLDB, which halts the target.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -145,7 +145,7 @@ RELATIONS:
 UID: SSS-023
 TITLE: Stop location
 STATEMENT: >>>
-After every stop the software shall parse the file, line, function and address of frame 0 from LLDB's output, open that file and highlight that line.
+After every stop the software shall run thread backtrace, parse the file, line, function and address of frame 0 from its output, open that file and highlight that line. The stop report itself is used only as a state signal, because LLDB may print it with a stale frame.
 <<<
 RELATIONS:
 - TYPE: Parent
