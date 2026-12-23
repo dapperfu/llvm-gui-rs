@@ -40,7 +40,7 @@ RELATIONS:
 UID: IRS-004
 TITLE: LLDB settings at start
 STATEMENT: >>>
-Periscope shall send settings set stop-line-count-before 0, stop-line-count-after 0, and use-color false before any other command.
+Periscope shall send settings set use-color false, stop-line-count-before 0, stop-line-count-after 0, stop-disassembly-display never, and a frame-format that prints the frame index, PC, function and the full source path and line, before any other command.
 <<<
 RELATIONS:
 - TYPE: Parent
