@@ -62,4 +62,4 @@ child of the GUI.
 - [x] Integration test against Hello_World_FreeRTOS in QEMU
 - [x] Debian packaging script and its tests (`packaging/`)
 - [x] `docs/` site: `index.html`, `styles.css`, usage, screenshots, requirements link
-- [ ] README
+- [x] README
