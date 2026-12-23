@@ -4,6 +4,7 @@
 
 use std::collections::VecDeque;
 use std::io::{BufRead, BufReader, Write};
+use std::os::unix::process::CommandExt;
 use std::path::Path;
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -109,7 +110,16 @@ impl Session {
     /// Reference: Req: SSS-022, plans/20261223_114633_periscope-egui-lldb-frontend.md
     pub fn spawn(lldb: &Path) -> std::io::Result<Self> {
         let (read, write) = std::io::pipe()?;
-        let mut child = Command::new(lldb)
+        let mut cmd = Command::new(lldb);
+        /* Purpose: Kill LLDB when Periscope dies without running destructors.
+         * Reference: Req: SSS-014, plans/20261223_114633_periscope-egui-lldb-frontend.md */
+        unsafe {
+            cmd.pre_exec(|| {
+                libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL);
+                Ok(())
+            });
+        }
+        let mut child = cmd
             .arg("--no-use-colors")
             .stdin(Stdio::piped())
             .stdout(write.try_clone()?)
