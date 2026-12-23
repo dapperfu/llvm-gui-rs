@@ -1,0 +1,97 @@
+[DOCUMENT]
+TITLE: Periscope Interface Requirements
+
+[TEXT]
+STATEMENT: >>>
+External interfaces of Periscope: the LLDB command line, QEMU, SocketCAN, the settings file and the llvm-objdump disassembler.
+<<<
+
+[REQUIREMENT]
+UID: IRS-001
+TITLE: LLDB executable
+STATEMENT: >>>
+Periscope shall run TOOLCHAIN/bin/powerpc-unknown-eabi-lldb with standard input, and standard output and standard error joined into one pipe. TOOLCHAIN defaults to /opt/e200-toolchain and is configurable.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-001
+
+[REQUIREMENT]
+UID: IRS-002
+TITLE: LLDB command echo
+STATEMENT: >>>
+Periscope relies on LLDB echoing each line read from a pipe as "(lldb) LINE", including comment lines that start with #.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SSS-020
+
+[REQUIREMENT]
+UID: IRS-003
+TITLE: LLDB stop report
+STATEMENT: >>>
+Periscope relies on LLDB stop reports containing a line of the form "frame #0: 0xADDR MODULE`FUNCTION[ + OFFSET] at FILE:LINE[:COLUMN]".
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SSS-023
+
+[REQUIREMENT]
+UID: IRS-004
+TITLE: LLDB settings at start
+STATEMENT: >>>
+Periscope shall send settings set stop-line-count-before 0, stop-line-count-after 0, and use-color false before any other command.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SSS-020
+
+[REQUIREMENT]
+UID: IRS-010
+TITLE: QEMU executable
+STATEMENT: >>>
+Periscope shall run TOOLCHAIN/bin/qemu-system-ppc as a child process with its output joined into one pipe.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SSS-010
+
+[REQUIREMENT]
+UID: IRS-011
+TITLE: QEMU gdb stub
+STATEMENT: >>>
+Periscope shall connect LLDB to QEMU with gdb-remote PORT on localhost, retrying for up to 5 seconds while QEMU opens the port.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SSS-013
+
+[REQUIREMENT]
+UID: IRS-012
+TITLE: QEMU CAN objects
+STATEMENT: >>>
+For interface IF Periscope shall pass "-object can-bus,id=canbus0 -object can-host-socketcan,id=canhost0,if=IF,canbus=canbus0" and append ",canbus0=canbus0,ext-12v=on" to the -M value.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SSS-011
+
+[REQUIREMENT]
+UID: IRS-020
+TITLE: Settings file format
+STATEMENT: >>>
+.periscope.toml shall be TOML with keys elf, gdb_port, can_interface, qemu_extra_args, breakpoints (array of file and line), path_maps (array of from and to) and watches (array of strings). Unknown keys shall be ignored.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SSS-050
+
+[REQUIREMENT]
+UID: IRS-030
+TITLE: Disassembler
+STATEMENT: >>>
+Periscope shall run TOOLCHAIN/bin/powerpc-unknown-eabi-llvm-objdump -d -S -l --start-address and --stop-address on the ELF to disassemble VLE code.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SSS-040
