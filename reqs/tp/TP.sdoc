@@ -1,0 +1,139 @@
+[DOCUMENT]
+TITLE: Periscope Test Plan
+
+[TEXT]
+STATEMENT: >>>
+How each software requirement is verified. Unit tests run with cargo test. Integration tests run the real LLDB and QEMU against the Hello_World_FreeRTOS example and are skipped when the toolchain or example is missing. Packaging tests run tests/test_deb_name.sh.
+<<<
+
+[REQUIREMENT]
+UID: TP-001
+TITLE: Build folder scan
+STATEMENT: >>>
+Unit test: a temporary folder with two ELF files, a map and sources selects the ELF named after the folder, finds its map, and lists only sources.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SSS-001
+- TYPE: Parent
+  VALUE: SSS-002
+- TYPE: Parent
+  VALUE: SSS-003
+
+[REQUIREMENT]
+UID: TP-002
+TITLE: QEMU arguments
+STATEMENT: >>>
+Unit test: the argument list without CAN, and with CAN interface vcan0, matches IRS-012 exactly.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SSS-010
+- TYPE: Parent
+  VALUE: SSS-011
+
+[REQUIREMENT]
+UID: TP-003
+TITLE: LLDB output parsers
+STATEMENT: >>>
+Unit tests: recorded LLDB output for a stop, a backtrace, a breakpoint set and an error line parses to the expected location, frames, breakpoint id and error.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SSS-023
+- TYPE: Parent
+  VALUE: SSS-044
+- TYPE: Parent
+  VALUE: SSS-060
+
+[REQUIREMENT]
+UID: TP-004
+TITLE: Settings round trip
+STATEMENT: >>>
+Unit test: settings written to .periscope.toml read back equal, and a file with an unknown key still loads.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SSS-050
+
+[REQUIREMENT]
+UID: TP-005
+TITLE: Path map
+STATEMENT: >>>
+Unit test: a path under a mapped prefix is rewritten, and a path outside it is unchanged.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SSS-024
+
+[REQUIREMENT]
+UID: TP-010
+TITLE: Debug session in QEMU
+STATEMENT: >>>
+Integration test: load Hello_World_FreeRTOS.elf, set a breakpoint on main.c line 160, run QEMU, continue, and stop at main.c:160; then step over and step in, read registers, the backtrace and memory, and interrupt a running target.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SSS-004
+- TYPE: Parent
+  VALUE: SSS-013
+- TYPE: Parent
+  VALUE: SSS-020
+- TYPE: Parent
+  VALUE: SSS-021
+- TYPE: Parent
+  VALUE: SSS-030
+- TYPE: Parent
+  VALUE: SSS-033
+
+[REQUIREMENT]
+UID: TP-011
+TITLE: QEMU with SocketCAN
+STATEMENT: >>>
+Integration test: with vcan0 up, QEMU started with the CAN arguments stays running and accepts the gdb connection.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SSS-011
+- TYPE: Parent
+  VALUE: SSS-012
+
+[REQUIREMENT]
+UID: TP-012
+TITLE: Disassembly
+STATEMENT: >>>
+Integration test: disassembling around main returns VLE mnemonics (``se_`` or ``e_`` prefixes), not ``<unknown>``.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SSS-040
+
+[REQUIREMENT]
+UID: TP-020
+TITLE: Package filename
+STATEMENT: >>>
+Script test in a scratch git repository: clean and dirty trees give the SSS-071 names, and a folder without git makes packaging fail.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SSS-071
+
+[REQUIREMENT]
+UID: TP-030
+TITLE: Interface inspection
+STATEMENT: >>>
+Manual test with screenshots: open the example folder, see Loaded, press Run, hit the breakpoint, and check each tab and key binding.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SSS-031
+- TYPE: Parent
+  VALUE: SSS-032
+- TYPE: Parent
+  VALUE: SSS-041
+- TYPE: Parent
+  VALUE: SSS-042
+- TYPE: Parent
+  VALUE: SSS-043
+- TYPE: Parent
+  VALUE: SSS-045
