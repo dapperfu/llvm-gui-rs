@@ -5,7 +5,9 @@ use std::path::PathBuf;
 
 const USAGE: &str = "usage: periscope [BUILD_FOLDER] [--screenshots DIR --break FILE:LINE]
 
-  BUILD_FOLDER          folder with the .elf, .map and sources
+  BUILD_FOLDER          build directory with the .elf, .map and sources; opened at startup
+                        (default: the last folder opened). Connect to a running gdb stub
+                        from Session > Connect… (default localhost:1234).
   --screenshots DIR     run to the breakpoint, save a PNG of every tab in DIR, quit
   --break FILE:LINE     breakpoint for --screenshots, FILE relative to BUILD_FOLDER";
 

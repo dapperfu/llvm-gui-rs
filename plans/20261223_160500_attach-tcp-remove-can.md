@@ -21,5 +21,5 @@
 - [x] debugger.rs: `attach(target)`, the `attached` flag, detach on stop_session, remove can_interfaces
 - [x] ui: Session menu bar with Connect dialog, no CAN selector, QEMU tab hidden when attached
 - [x] tests/qemu_session.rs: drop the CAN test, add an attach-to-external-QEMU test
-- [ ] main.rs usage text
+- [x] main.rs usage text
 - [ ] Docs, README and packaging description
