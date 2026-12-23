@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
 pub const SETTINGS_FILE: &str = ".periscope.toml";
+pub const DEFAULT_REMOTE: &str = "localhost:1234";
 pub const DEFAULT_TOOLCHAIN: &str = "/opt/e200-toolchain";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -27,6 +28,9 @@ pub struct PathMap {
 pub struct ProjectSettings {
     pub elf: Option<String>,
     pub gdb_port: u16,
+    /// HOST:PORT for Session > Connect…, the gdb stub of a session Periscope did not start.
+    /// Reference: Req: SSS-015, plans/20261223_160500_attach-tcp-remove-can.md
+    pub remote: String,
     pub can_interface: Option<String>,
     pub qemu_extra_args: Vec<String>,
     pub breakpoints: Vec<Breakpoint>,
@@ -39,6 +43,7 @@ impl Default for ProjectSettings {
         Self {
             elf: None,
             gdb_port: 1234,
+            remote: DEFAULT_REMOTE.into(),
             can_interface: None,
             qemu_extra_args: Vec::new(),
             breakpoints: Vec::new(),
@@ -128,6 +133,7 @@ mod tests {
         let s = ProjectSettings {
             elf: Some("a.elf".into()),
             gdb_port: 4321,
+            remote: "board:2345".into(),
             can_interface: Some("vcan0".into()),
             qemu_extra_args: vec!["-icount".into(), "shift=4".into()],
             breakpoints: vec![Breakpoint { file: "src/main.c".into(), line: 160 }],
