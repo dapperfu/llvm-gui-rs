@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Usage · Periscope</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<nav>
+  <a class="brand" href="index.html">Periscope</a>
+  <a href="index.html">Overview</a>
+  <a class="active" href="usage.html">Usage</a>
+  <a href="screenshots.html">Screenshots</a>
+  <a href="requirements.html">Requirements</a>
+</nav>
+<main>
+  <h1>Usage</h1>
+
+  <h2>1. Open a build folder</h2>
+  <pre><code>/opt/e200-toolchain/bin/periscope /projects/DEVKIT-MPC5744P-Examples/examples/basics/Hello_World_FreeRTOS</code></pre>
+  <p>You can also start it with no argument and use <b>Open build folder…</b>. Periscope reopens the last folder you used. It picks the ELF named after the folder, or else the newest ELF, and you can switch ELFs from the toolbar. It finds the <code>.map</code> file with the same name and lists the sources on the left. Once LLDB has loaded the ELF, the status bar says <b>LOADED</b>.</p>
+
+  <h2>2. Choose a CAN interface (optional)</h2>
+  <p>The <b>CAN</b> menu lists host interfaces of type CAN, such as <code>vcan0</code> or <code>can0</code>. Pick one before Run to connect the board's FlexCAN_0 bus to it. Periscope adds:</p>
+  <pre><code>-object can-bus,id=canbus0
+-object can-host-socketcan,id=canhost0,if=vcan0,canbus=canbus0
+-M devkit-mpc5744p,canbus0=canbus0,ext-12v=on</code></pre>
+  <p>To create a virtual interface:</p>
+  <pre><code>sudo ip link add dev vcan0 type vcan && sudo ip link set up vcan0</code></pre>
+
+  <h2>3. Set breakpoints</h2>
+  <p>Click the gutter left of a line number, or click a line and press <kbd>F9</kbd>. You can set breakpoints before Run; they are created in LLDB straight away. The Breakpoints tab lists them all.</p>
+
+  <h2>4. Run</h2>
+  <p><b>Run</b> forks QEMU as a child process:</p>
+  <pre><code>qemu-system-ppc -M devkit-mpc5744p -kernel APP.elf -S -gdb tcp::1234 -nographic -monitor none</code></pre>
+  <p>Then Periscope attaches LLDB with <code>gdb-remote</code>. The core is halted at reset (<code>_start</code>). Press <kbd>F5</kbd> to run to your first breakpoint. QEMU's output, including the UART, appears in the QEMU tab. <b>Stop session</b> kills QEMU; quitting Periscope does too.</p>
+
+  <h2>Keys</h2>
+  <table>
+    <tr><th>Key</th><th>Action</th><th>LLDB command</th></tr>
+    <tr><td><kbd>F5</kbd></td><td>Continue (or Run when not started)</td><td><code>process continue</code></td></tr>
+    <tr><td><kbd>Shift</kbd>+<kbd>F5</kbd></td><td>Stop a running target</td><td><code>process interrupt</code></td></tr>
+    <tr><td><kbd>F9</kbd></td><td>Toggle breakpoint on the cursor line</td><td><code>breakpoint set -f FILE -l LINE</code></td></tr>
+    <tr><td><kbd>F10</kbd></td><td>Step over</td><td><code>thread step-over</code></td></tr>
+    <tr><td><kbd>F11</kbd></td><td>Step into</td><td><code>thread step-in</code></td></tr>
+    <tr><td><kbd>Shift</kbd>+<kbd>F11</kbd></td><td>Step out</td><td><code>thread step-out</code></td></tr>
+    <tr><td><kbd>F12</kbd></td><td>Step one instruction</td><td><code>thread step-inst</code></td></tr>
+  </table>
+
+  <h2>Tabs</h2>
+  <table>
+    <tr><th>Tab</th><th>Shows</th></tr>
+    <tr><td>Disassembly</td><td><code>llvm-objdump -d -S</code> of the current function, with the PC highlighted</td></tr>
+    <tr><td>Registers</td><td><code>register read</code>, refreshed on every stop</td></tr>
+    <tr><td>Memory</td><td><code>memory read</code> of an address or expression, for example <code>$r1</code> or <code>&amp;ucHeap</code></td></tr>
+    <tr><td>Locals / Watch</td><td><code>frame variable</code>, plus your watch expressions</td></tr>
+    <tr><td>Call Stack</td><td><code>thread backtrace</code>; click a frame to select it and open its source</td></tr>
+    <tr><td>Breakpoints</td><td>Every breakpoint; click one to open it</td></tr>
+    <tr><td>LLDB Console</td><td>Every command and its output; type any LLDB command</td></tr>
+    <tr><td>QEMU</td><td>The QEMU command line and its output</td></tr>
+    <tr><td>Map</td><td>The linker map file</td></tr>
+  </table>
+
+  <h2>Per-folder settings</h2>
+  <p>Periscope saves its settings in <code>.periscope.toml</code> in the build folder:</p>
+  <pre><code>elf = "Hello_World_FreeRTOS.elf"
+gdb_port = 1234
+can_interface = "vcan0"
+qemu_extra_args = ["-icount", "shift=4,sleep=off"]
+watches = ["xTickCount"]
+
+[[breakpoints]]
+file = "/projects/.../src/main.c"
+line = 160
+
+[[path_maps]]
+from = "/build/in/container"
+to = "/projects/DEVKIT-MPC5744P-Examples"</code></pre>
+  <p class="note">If the ELF was built at a different path (for example in a container), add a path map under <b>Session settings</b>. It is passed to LLDB as <code>target.source-map</code>. Without it, breakpoints set by clicking a line will not resolve.</p>
+  <p>The toolchain directory (default <code>/opt/e200-toolchain</code>) and the last folder are saved in <code>~/.config/periscope/config.toml</code>.</p>
+
+  <h2>Regenerating the docs</h2>
+  <pre><code>scripts/gen-reqs-html.sh      # StrictDoc → reqs/html
+scripts/gen-screenshots.sh    # runs Periscope, captures every tab</code></pre>
+</main>
+<footer>Periscope · Rust + egui + LLDB</footer>
+</body>
+</html>
