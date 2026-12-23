@@ -3,6 +3,7 @@
 
 mod project;
 mod settings;
+mod lldb;
 
 fn main() {
     println!("periscope");
