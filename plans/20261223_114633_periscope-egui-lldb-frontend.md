@@ -50,7 +50,7 @@ child of the GUI.
 - [x] Save this plan to `plans/` and commit it
 - [x] Write StrictDoc requirements (`reqs/srs`, `reqs/sss`, `reqs/irs`, `reqs/tp`) and `strictdoc.toml`
 - [x] Generate requirements HTML into `reqs/html/`
-- [ ] Cargo project skeleton (`Cargo.toml`, `src/main.rs`)
+- [x] Cargo project skeleton (`Cargo.toml`, `src/main.rs`)
 - [ ] Build-folder scanner (`src/project.rs`)
 - [ ] Settings persistence (`src/settings.rs`)
 - [ ] LLDB CLI session over pipes (`src/lldb/session.rs`)
