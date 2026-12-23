@@ -345,3 +345,5 @@ The package file shall be named periscope_YYYYMMDDHHMMSS.COMMIT.deb, with .+dirt
 RELATIONS:
 - TYPE: Parent
   VALUE: SRS-012
+
+[/SECTION]
