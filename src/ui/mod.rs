@@ -16,7 +16,7 @@ pub struct App {
     source: source::SourceView,
     tab: Tab,
     tab_state: TabState,
-    can_ifaces: Vec<String>,
+    connect_dialog: Option<String>,
     extra_args_text: String,
     new_map: PathMap,
     seen_stop: u64,
@@ -33,7 +33,7 @@ impl App {
             source: source::SourceView::default(),
             tab: Tab::Disassembly,
             tab_state: TabState::default(),
-            can_ifaces: crate::qemu::can_interfaces(),
+            connect_dialog: None,
             extra_args_text: String::new(),
             new_map: PathMap { from: String::new(), to: String::new() },
             seen_stop: 0,
@@ -103,10 +103,9 @@ impl App {
         }
     }
 
-    /// Purpose: Toolbar with folder, ELF, CAN, Run and the execution buttons labelled with their keys.
+    /// Purpose: Toolbar with folder, ELF, Run and the execution buttons labelled with their keys.
     /// Reference: Req: SSS-031, plans/20261223_114633_periscope-egui-lldb-frontend.md
     /// Reference: Req: SSS-004, plans/20261223_114633_periscope-egui-lldb-frontend.md
-    /// Reference: Req: SSS-011, plans/20261223_114633_periscope-egui-lldb-frontend.md
     fn toolbar(&mut self, ui: &mut egui::Ui) {
         let st = self.dbg.state;
         ui.horizontal_wrapped(|ui| {
@@ -127,36 +126,14 @@ impl App {
                 });
             }
             ui.separator();
-            ui.add_enabled_ui(matches!(st, State::Loaded | State::Exited), |ui| {
-                ui.label("CAN");
-                let cur = self.dbg.settings.can_interface.clone().unwrap_or_else(|| "none".into());
-                let mut changed = false;
-                egui::ComboBox::from_id_salt("can").selected_text(cur).show_ui(ui, |ui| {
-                    if ui.selectable_label(self.dbg.settings.can_interface.is_none(), "none").clicked() {
-                        self.dbg.settings.can_interface = None;
-                        changed = true;
-                    }
-                    for i in &self.can_ifaces {
-                        if ui.selectable_label(self.dbg.settings.can_interface.as_deref() == Some(i), i).clicked() {
-                            self.dbg.settings.can_interface = Some(i.clone());
-                            changed = true;
-                        }
-                    }
-                });
-                if ui.small_button("⟳").on_hover_text("Rescan CAN interfaces").clicked() {
-                    self.can_ifaces = crate::qemu::can_interfaces();
-                }
-                if changed {
-                    self.dbg.save_settings();
-                }
-            });
             ui.separator();
             let can_run = matches!(st, State::Loaded | State::Exited);
             if ui.add_enabled(can_run, egui::Button::new(RichText::new("▶ Run").strong())).on_hover_text("Fork QEMU halted and attach LLDB").clicked() {
                 self.dbg.run();
             }
             let live = matches!(st, State::Running | State::Stopped | State::Connecting);
-            if ui.add_enabled(live, egui::Button::new("■ Stop session")).clicked() {
+            let stop_label = if self.dbg.attached { "■ Disconnect" } else { "■ Stop session" };
+            if ui.add_enabled(live, egui::Button::new(stop_label)).clicked() {
                 self.dbg.stop_session();
             }
             ui.separator();
@@ -251,6 +228,55 @@ impl App {
         });
     }
 
+    /// Purpose: The menu bar: Session > Connect…, Disconnect and Launch QEMU.
+    /// Reference: Req: SSS-015, plans/20261223_160500_attach-tcp-remove-can.md
+    fn menu_bar(&mut self, ui: &mut egui::Ui) {
+        let st = self.dbg.state;
+        let idle = matches!(st, State::Loaded | State::Exited);
+        let live = matches!(st, State::Running | State::Stopped | State::Connecting);
+        egui::MenuBar::new().ui(ui, |ui| {
+            ui.menu_button("Session", |ui| {
+                if ui.add_enabled(idle, egui::Button::new("Connect…")).on_hover_text("Attach to a running gdb stub over TCP").clicked() {
+                    self.connect_dialog = Some(self.dbg.settings.remote.clone());
+                }
+                let label = if self.dbg.attached { "Disconnect" } else { "Stop session" };
+                if ui.add_enabled(live, egui::Button::new(label)).clicked() {
+                    self.dbg.stop_session();
+                }
+                ui.separator();
+                if ui.add_enabled(idle, egui::Button::new("Launch QEMU")).on_hover_text("Fork qemu-system-e200 halted and attach").clicked() {
+                    self.dbg.run();
+                }
+            });
+        });
+    }
+
+    /// Purpose: Ask for HOST:PORT and connect only on confirmation.
+    /// Reference: Req: SSS-015, plans/20261223_160500_attach-tcp-remove-can.md
+    fn connect_window(&mut self, ctx: &egui::Context) {
+        let Some(mut target) = self.connect_dialog.take() else { return };
+        let mut open = true;
+        let mut go = false;
+        let mut cancel = false;
+        egui::Window::new("Connect to gdb stub").collapsible(false).resizable(false).open(&mut open).show(ctx, |ui| {
+            ui.label("HOST:PORT");
+            let r = ui.text_edit_singleline(&mut target);
+            r.request_focus();
+            if r.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
+                go = true;
+            }
+            ui.horizontal(|ui| {
+                go |= ui.button("Connect").clicked();
+                cancel = ui.button("Cancel").clicked();
+            });
+        });
+        if go {
+            self.dbg.attach(&target);
+        } else if open && !cancel {
+            self.connect_dialog = Some(target);
+        }
+    }
+
     fn status_bar(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
             let (color, label) = match self.dbg.state {
@@ -291,6 +317,7 @@ impl eframe::App for App {
             }
         }
 
+        egui::TopBottomPanel::top("menu").show(ctx, |ui| self.menu_bar(ui));
         egui::TopBottomPanel::top("toolbar").show(ctx, |ui| {
             ui.add_space(2.0);
             self.toolbar(ui);
@@ -299,8 +326,14 @@ impl eframe::App for App {
         egui::TopBottomPanel::bottom("status").show(ctx, |ui| self.status_bar(ui));
         egui::SidePanel::left("files").default_width(220.0).resizable(true).show(ctx, |ui| self.side_panel(ui));
         egui::TopBottomPanel::bottom("tabs").resizable(true).default_height(300.0).show(ctx, |ui| {
+            /* Purpose: No QEMU output exists for a session Periscope did not launch.
+             * Reference: Req: SSS-017, plans/20261223_160500_attach-tcp-remove-can.md */
+            let attached = self.dbg.attached;
+            if attached && self.tab == Tab::Qemu {
+                self.tab = Tab::Console;
+            }
             ui.horizontal(|ui| {
-                for t in tabs::ALL {
+                for t in tabs::ALL.into_iter().filter(|t| !(attached && *t == Tab::Qemu)) {
                     ui.selectable_value(&mut self.tab, t, t.title());
                 }
             });
@@ -310,6 +343,7 @@ impl eframe::App for App {
             }
         });
         egui::CentralPanel::default().show(ctx, |ui| self.source.ui(ui, &mut self.dbg));
+        self.connect_window(ctx);
 
         if self.dbg.busy() || self.shots.is_some() {
             ctx.request_repaint_after(std::time::Duration::from_millis(30));
