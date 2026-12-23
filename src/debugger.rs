@@ -71,6 +71,9 @@ pub struct Debugger {
     pub console: Vec<String>,
     pub qemu_log: Vec<String>,
     pub qemu_command: String,
+    /// True while LLDB is attached to a gdb stub that Periscope did not start.
+    pub attached: bool,
+    connect_target: String,
     bp_ids: HashMap<(PathBuf, u32), u32>,
     session: Option<Session>,
     qemu: Option<Qemu>,
@@ -109,6 +112,8 @@ impl Debugger {
             console: Vec::new(),
             qemu_log: Vec::new(),
             qemu_command: String::new(),
+            attached: false,
+            connect_target: String::new(),
             bp_ids: HashMap::new(),
             session: None,
             qemu: None,
@@ -268,6 +273,7 @@ impl Debugger {
                 self.qemu_command = q.command_line.clone();
                 push_capped(&mut self.qemu_log, format!("$ {}", q.command_line));
                 self.qemu = Some(q);
+                self.connect_target = format!("127.0.0.1:{}", self.settings.gdb_port);
                 self.state = State::Connecting;
                 self.connect_started = Some(Instant::now());
                 self.connect_retry_at = Some(Instant::now() + CONNECT_RETRY);
@@ -281,16 +287,48 @@ impl Debugger {
     /// Reference: Req: IRS-011, plans/20261223_114633_periscope-egui-lldb-frontend.md
     fn try_connect(&mut self) {
         self.connect_retry_at = None;
-        let port = self.settings.gdb_port;
-        self.send(&format!("gdb-remote 127.0.0.1:{port}"), Kind::Connect);
+        let target = self.connect_target.clone();
+        self.send(&format!("gdb-remote {target}"), Kind::Connect);
     }
 
-    /// Purpose: End the target session: kill the process in LLDB and QEMU itself.
+    /// Purpose: Attach LLDB to a gdb stub that is already running, once, without retries.
+    /// Rationale: The session belongs to someone else, so it is left running: QEMU halts on a gdb connect, and Periscope continues it.
+    /// Reference: Req: SSS-016, plans/20261223_160500_attach-tcp-remove-can.md
+    /// Reference: Req: IRS-013, plans/20261223_160500_attach-tcp-remove-can.md
+    pub fn attach(&mut self, target: &str) {
+        if self.state != State::Loaded && self.state != State::Exited {
+            return;
+        }
+        let target = target.trim();
+        if target.is_empty() {
+            return;
+        }
+        if self.settings.remote != target {
+            self.settings.remote = target.to_string();
+            self.save_settings();
+        }
+        self.attached = true;
+        self.connect_target = target.to_string();
+        self.connect_started = None;
+        self.state = State::Connecting;
+        self.status = format!("Connecting to {target}");
+        self.try_connect();
+    }
+
+    /// True while a target is behind LLDB: QEMU that Periscope started, or an attached session.
+    fn target_live(&self) -> bool {
+        self.qemu.is_some() || self.attached
+    }
+
+    /// Purpose: End the target session: kill the process in LLDB and QEMU itself, or only detach from a session Periscope did not start.
     /// Reference: Req: SSS-014, plans/20261223_114633_periscope-egui-lldb-frontend.md
+    /// Reference: Req: SSS-016, plans/20261223_160500_attach-tcp-remove-can.md
     pub fn stop_session(&mut self) {
         if matches!(self.state, State::Running | State::Stopped | State::Connecting) {
-            self.send("process kill", Kind::Quiet);
+            let cmd = if self.attached { "process detach" } else { "process kill" };
+            self.send(cmd, Kind::Quiet);
         }
+        self.attached = false;
         if self.qemu.take().is_some() {
             push_capped(&mut self.qemu_log, "QEMU stopped".into());
         }
@@ -431,13 +469,17 @@ impl Debugger {
                     if in_time {
                         self.connect_retry_at = Some(Instant::now() + CONNECT_RETRY);
                     } else {
-                        self.fail(format!("cannot attach to QEMU: {}", errs.join(" ")));
+                        let msg = format!("cannot attach to {}: {}", self.connect_target, errs.join(" "));
                         self.stop_session();
+                        self.fail(msg);
                     }
                     return;
                 }
                 self.connect_started = None;
-                self.status = format!("Attached to QEMU on port {}", self.settings.gdb_port);
+                self.status = format!("Attached to {}", self.connect_target);
+                if self.attached {
+                    self.send("process continue", Kind::Quiet);
+                }
             }
             Kind::Load => {
                 if errs.is_empty() {
@@ -502,14 +544,15 @@ impl Debugger {
                     self.status = "Running".into();
                 }
                 Event::Process(ProcessEvent::Stopped) => {
-                    if self.qemu.is_some() {
+                    if self.target_live() {
                         self.state = State::Stopped;
                         self.status = "Stopped".into();
                         self.refresh();
                     }
                 }
                 Event::Process(ProcessEvent::Exited(why)) => {
-                    if self.qemu.is_some() {
+                    if self.target_live() {
+                        self.attached = false;
                         self.state = State::Exited;
                         self.status = format!("Process {why}");
                     }
