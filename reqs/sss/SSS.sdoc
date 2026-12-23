@@ -58,31 +58,11 @@ TITLE: QEMU
 UID: SSS-010
 TITLE: QEMU command line
 STATEMENT: >>>
-On Run the software shall fork qemu-system-ppc with -M devkit-mpc5744p, -kernel set to the ELF, -S, -gdb tcp::PORT, -nographic, and the user's extra arguments.
+On Run the software shall fork qemu-system-e200 with -M devkit-mpc5744p, -kernel set to the ELF, -S, -gdb tcp::PORT, -nographic, and the user's extra arguments.
 <<<
 RELATIONS:
 - TYPE: Parent
   VALUE: SRS-004
-
-[REQUIREMENT]
-UID: SSS-011
-TITLE: SocketCAN arguments
-STATEMENT: >>>
-When a CAN interface is selected, the software shall add a can-bus object, a can-host-socketcan object bound to that interface, and canbus0 and ext-12v=on on the machine.
-<<<
-RELATIONS:
-- TYPE: Parent
-  VALUE: SRS-005
-
-[REQUIREMENT]
-UID: SSS-012
-TITLE: CAN interface discovery
-STATEMENT: >>>
-The software shall list the host's CAN interfaces from /sys/class/net entries whose type is 280 (ARPHRD_CAN).
-<<<
-RELATIONS:
-- TYPE: Parent
-  VALUE: SRS-005
 
 [REQUIREMENT]
 UID: SSS-013
@@ -93,6 +73,36 @@ After QEMU starts, the software shall connect LLDB with gdb-remote to the port a
 RELATIONS:
 - TYPE: Parent
   VALUE: SRS-004
+
+[REQUIREMENT]
+UID: SSS-015
+TITLE: Session menu
+STATEMENT: >>>
+The software shall have a Session menu in the menu bar with Connect…, Disconnect and Launch QEMU. Connect… shall ask for HOST:PORT, prefilled with the folder's saved target or localhost:1234, and connect only when the user confirms.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-014
+
+[REQUIREMENT]
+UID: SSS-016
+TITLE: Attach without halting
+STATEMENT: >>>
+When attaching to a session it did not launch, the software shall connect LLDB with gdb-remote HOST:PORT and shall not halt or reset the target. Disconnect shall detach LLDB and leave that session running.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-014
+
+[REQUIREMENT]
+UID: SSS-017
+TITLE: QEMU tab while attached
+STATEMENT: >>>
+The software shall hide the QEMU tab while attached to a session it did not launch.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-014
 
 [REQUIREMENT]
 UID: SSS-014
@@ -280,7 +290,7 @@ TITLE: Settings
 UID: SSS-050
 TITLE: Settings file
 STATEMENT: >>>
-The software shall store per-folder settings in .periscope.toml in the build folder: ELF name, breakpoints, CAN interface, gdb port, extra QEMU arguments, path maps and watches.
+The software shall store per-folder settings in .periscope.toml in the build folder: ELF name, breakpoints, remote target, gdb port, extra QEMU arguments, path maps and watches.
 <<<
 RELATIONS:
 - TYPE: Parent
