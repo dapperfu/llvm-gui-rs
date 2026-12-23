@@ -61,5 +61,5 @@ child of the GUI.
 - [x] Disassembly via llvm-objdump (`src/disasm.rs`)
 - [x] Integration test against Hello_World_FreeRTOS in QEMU
 - [x] Debian packaging script and its tests (`packaging/`)
-- [ ] `docs/` site: `index.html`, `styles.css`, usage, screenshots, requirements link
+- [x] `docs/` site: `index.html`, `styles.css`, usage, screenshots, requirements link
 - [ ] README

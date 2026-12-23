@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Requirements · Periscope</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<nav>
+  <a class="brand" href="index.html">Periscope</a>
+  <a href="index.html">Overview</a>
+  <a href="usage.html">Usage</a>
+  <a href="screenshots.html">Screenshots</a>
+  <a class="active" href="requirements.html">Requirements</a>
+</nav>
+<main>
+  <h1>Requirements</h1>
+  <p class="lede">The requirements are written in StrictDoc. Their sources are in <code>reqs/</code> and the generated HTML is in <code>reqs/html/</code>.</p>
+  <table>
+    <tr><th>Document</th><th>IDs</th><th>Contents</th><th>Views</th></tr>
+    <tr><td>System Requirements</td><td>SRS-001 to SRS-013</td><td>What the product does for the user</td>
+      <td><a href="../reqs/html/srs/SRS.sdoc.html">document</a> · <a href="../reqs/html/srs/SRS.sdoc-TABLE.html">table</a> · <a href="../reqs/html/srs/SRS.sdoc-TRACE.html">trace</a></td></tr>
+    <tr><td>Software Requirements</td><td>SSS-001 to SSS-071</td><td>Behaviour of the periscope binary, each linked to its SRS parent</td>
+      <td><a href="../reqs/html/sss/SSS.sdoc.html">document</a> · <a href="../reqs/html/sss/SSS.sdoc-TABLE.html">table</a> · <a href="../reqs/html/sss/SSS.sdoc-TRACE.html">trace</a></td></tr>
+    <tr><td>Interface Requirements</td><td>IRS-001 to IRS-030</td><td>LLDB pipe protocol, QEMU, SocketCAN, settings file, disassembler</td>
+      <td><a href="../reqs/html/irs/IRS.sdoc.html">document</a> · <a href="../reqs/html/irs/IRS.sdoc-TABLE.html">table</a> · <a href="../reqs/html/irs/IRS.sdoc-TRACE.html">trace</a></td></tr>
+    <tr><td>Test Plan</td><td>TP-001 to TP-030</td><td>Unit, integration, script and manual tests for each requirement</td>
+      <td><a href="../reqs/html/tp/TP.sdoc.html">document</a> · <a href="../reqs/html/tp/TP.sdoc-TABLE.html">table</a> · <a href="../reqs/html/tp/TP.sdoc-TRACE.html">trace</a></td></tr>
+  </table>
+  <p><a href="../reqs/html/index.html">Open the StrictDoc project index</a></p>
+
+  <h2>Verification</h2>
+  <table>
+    <tr><th>Command</th><th>Covers</th></tr>
+    <tr><td><code>cargo test --lib</code></td><td>TP-001 to TP-005, plus the LLDB framing and parsers</td></tr>
+    <tr><td><code>cargo test --test qemu_session</code></td><td>TP-010 to TP-012, against the real LLDB and QEMU</td></tr>
+    <tr><td><code>tests/test_deb_name.sh</code></td><td>TP-020</td></tr>
+    <tr><td><code>scripts/gen-screenshots.sh</code></td><td>TP-030 (the screenshots)</td></tr>
+  </table>
+  <p>In source code, each requirement is traced by a <code>Reference: Req: ID</code> line in the comment above the code that implements it. In git, it is traced by the <code>Requirements:</code> line of the commit message.</p>
+</main>
+<footer>Periscope · Rust + egui + LLDB</footer>
+</body>
+</html>
