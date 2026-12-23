@@ -130,7 +130,7 @@ pub fn ui(tab: Tab, ui: &mut egui::Ui, dbg: &mut Debugger, st: &mut TabState) ->
                 let mut remove = None;
                 for (i, w) in dbg.settings.watches.iter().enumerate() {
                     cols[1].horizontal(|ui| {
-                        if ui.small_button("✕").clicked() {
+                        if ui.small_button("x").clicked() {
                             remove = Some(i);
                         }
                         let v = dbg.watch_values.get(i).cloned().unwrap_or_default();
@@ -178,7 +178,7 @@ pub fn ui(tab: Tab, ui: &mut egui::Ui, dbg: &mut Debugger, st: &mut TabState) ->
                 }
                 for bp in &dbg.settings.breakpoints {
                     ui.horizontal(|ui| {
-                        if ui.small_button("✕").clicked() {
+                        if ui.small_button("x").clicked() {
                             remove = Some((bp.file.clone(), bp.line));
                         }
                         if ui.link(RichText::new(format!("{}:{}", bp.file.display(), bp.line)).monospace()).clicked() {
