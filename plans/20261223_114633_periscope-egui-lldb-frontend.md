@@ -56,7 +56,7 @@ child of the GUI.
 - [x] LLDB CLI session over pipes (`src/lldb/session.rs`)
 - [x] LLDB output parsers (`src/lldb/parse.rs`)
 - [x] QEMU launcher with SocketCAN (`src/qemu.rs`)
-- [ ] Debugger controller (`src/debugger.rs`)
+- [x] Debugger controller (`src/debugger.rs`)
 - [ ] GUI: source view, toolbar, keys, tabs (`src/ui/*`)
 - [x] Disassembly via llvm-objdump (`src/disasm.rs`)
 - [ ] Integration test against Hello_World_FreeRTOS in QEMU

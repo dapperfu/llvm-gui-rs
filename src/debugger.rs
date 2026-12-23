@@ -1,0 +1,547 @@
+//! Policy: what Periscope asks LLDB and QEMU to do, and the state the UI shows.
+//! No egui here, so the integration tests can drive it directly.
+
+use crate::disasm;
+use crate::lldb::parse::{self, Frame};
+use crate::lldb::session::{Event, ProcessEvent, Session};
+use crate::project::{self, Project};
+use crate::qemu::{self, Qemu, QemuConfig};
+use crate::settings::{self, AppConfig, Breakpoint, ProjectSettings};
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
+
+const CONSOLE_LINES: usize = 5000;
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
+const CONNECT_RETRY: Duration = Duration::from_millis(200);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum State {
+    NoProject,
+    Loaded,
+    Connecting,
+    Running,
+    Stopped,
+    Exited,
+}
+
+impl State {
+    pub fn label(self) -> &'static str {
+        match self {
+            State::NoProject => "No build folder",
+            State::Loaded => "Loaded",
+            State::Connecting => "Connecting",
+            State::Running => "Running",
+            State::Stopped => "Stopped",
+            State::Exited => "Exited",
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+enum Kind {
+    Quiet,
+    Load,
+    BpSet(PathBuf, u32),
+    Connect,
+    Backtrace,
+    Registers,
+    Locals,
+    Watch(usize),
+    Memory,
+    Console,
+}
+
+pub struct Debugger {
+    pub config: AppConfig,
+    pub state: State,
+    pub project: Option<Project>,
+    pub settings: ProjectSettings,
+    pub status: String,
+    pub frames: Vec<Frame>,
+    pub selected_frame: usize,
+    pub location: Option<(PathBuf, u32)>,
+    pub registers: String,
+    pub locals: String,
+    pub watch_values: Vec<String>,
+    pub memory_expr: String,
+    pub memory_len: u32,
+    pub memory: String,
+    pub disassembly: String,
+    pub console: Vec<String>,
+    pub qemu_log: Vec<String>,
+    pub qemu_command: String,
+    bp_ids: HashMap<(PathBuf, u32), u32>,
+    session: Option<Session>,
+    qemu: Option<Qemu>,
+    pending: HashMap<u64, Kind>,
+    connect_started: Option<Instant>,
+    connect_retry_at: Option<Instant>,
+    /// Bumped on every stop so the UI can scroll to the new location once.
+    pub stop_count: u64,
+}
+
+fn push_capped(v: &mut Vec<String>, line: String) {
+    v.push(line);
+    if v.len() > CONSOLE_LINES {
+        v.drain(..v.len() - CONSOLE_LINES);
+    }
+}
+
+impl Debugger {
+    pub fn new(config: AppConfig) -> Self {
+        Self {
+            config,
+            state: State::NoProject,
+            project: None,
+            settings: ProjectSettings::default(),
+            status: "Open a build folder".into(),
+            frames: Vec::new(),
+            selected_frame: 0,
+            location: None,
+            registers: String::new(),
+            locals: String::new(),
+            watch_values: Vec::new(),
+            memory_expr: String::new(),
+            memory_len: 256,
+            memory: String::new(),
+            disassembly: String::new(),
+            console: Vec::new(),
+            qemu_log: Vec::new(),
+            qemu_command: String::new(),
+            bp_ids: HashMap::new(),
+            session: None,
+            qemu: None,
+            pending: HashMap::new(),
+            connect_started: None,
+            connect_retry_at: None,
+            stop_count: 0,
+        }
+    }
+
+    fn send(&mut self, cmd: &str, kind: Kind) {
+        let Some(s) = self.session.as_mut() else {
+            self.status = "LLDB is not running".into();
+            return;
+        };
+        match s.send(cmd) {
+            Ok(id) => {
+                self.pending.insert(id, kind);
+            }
+            Err(e) => self.fail(format!("LLDB: {e}")),
+        }
+    }
+
+    /// Purpose: Report a failure without ending the program.
+    /// Reference: Req: SSS-060, plans/20261223_114633_periscope-egui-lldb-frontend.md
+    fn fail(&mut self, msg: String) {
+        push_capped(&mut self.console, format!("periscope: {msg}"));
+        self.status = msg;
+    }
+
+    pub fn tool(&self, name: &str) -> PathBuf {
+        self.config.tool(name)
+    }
+
+    pub fn elf(&self) -> Option<&Path> {
+        self.project.as_ref()?.elf.as_deref()
+    }
+
+    /// Purpose: Open a build folder, restore its settings and load its ELF.
+    /// Reference: Req: SSS-001, plans/20261223_114633_periscope-egui-lldb-frontend.md
+    /// Reference: Req: SSS-052, plans/20261223_114633_periscope-egui-lldb-frontend.md
+    pub fn open_folder(&mut self, folder: &Path) {
+        match project::scan(folder) {
+            Ok(mut p) => {
+                self.settings = ProjectSettings::load(folder);
+                if let Some(saved) = self.settings.elf.as_ref().map(|e| folder.join(e)) {
+                    if p.elfs.contains(&saved) {
+                        p.map = project::map_for(&saved);
+                        p.elf = Some(saved);
+                    }
+                }
+                self.project = Some(p);
+                self.config.last_folder = Some(folder.to_path_buf());
+                let _ = self.config.save();
+                self.load();
+            }
+            Err(e) => self.fail(format!("{}: {e}", folder.display())),
+        }
+    }
+
+    pub fn select_elf(&mut self, elf: PathBuf) {
+        if let Some(p) = self.project.as_mut() {
+            p.map = project::map_for(&elf);
+            self.settings.elf = elf.file_name().map(|n| n.to_string_lossy().to_string());
+            p.elf = Some(elf);
+            self.save_settings();
+            self.load();
+        }
+    }
+
+    pub fn save_settings(&mut self) {
+        if let Some(root) = self.project.as_ref().map(|p| p.root.clone()) {
+            if let Err(e) = self.settings.save(&root) {
+                self.fail(format!("saving {}: {e}", settings::SETTINGS_FILE));
+            }
+        }
+    }
+
+    /// Purpose: Start a fresh LLDB with the ELF, path maps and saved breakpoints.
+    /// Reference: Req: SSS-004, plans/20261223_114633_periscope-egui-lldb-frontend.md
+    /// Reference: Req: SSS-024, plans/20261223_114633_periscope-egui-lldb-frontend.md
+    /// Reference: Req: SSS-033, plans/20261223_114633_periscope-egui-lldb-frontend.md
+    fn load(&mut self) {
+        self.stop_session();
+        self.session = None;
+        self.pending.clear();
+        self.bp_ids.clear();
+        let Some(elf) = self.elf().map(Path::to_path_buf) else {
+            self.state = State::NoProject;
+            self.fail("no ELF file in this folder".into());
+            return;
+        };
+        let lldb = self.tool("powerpc-unknown-eabi-lldb");
+        match Session::spawn(&lldb) {
+            Ok(s) => self.session = Some(s),
+            Err(e) => {
+                self.state = State::NoProject;
+                self.fail(format!("cannot start LLDB: {e}"));
+                return;
+            }
+        }
+        for m in self.settings.path_maps.clone() {
+            self.send(&format!("settings append target.source-map \"{}\" \"{}\"", m.from, m.to), Kind::Quiet);
+        }
+        self.send(&format!("target create \"{}\"", elf.display()), Kind::Load);
+        for bp in self.settings.breakpoints.clone() {
+            self.send_bp_set(&bp.file, bp.line);
+        }
+        self.status = format!("Loading {}", elf.display());
+    }
+
+    fn send_bp_set(&mut self, file: &Path, line: u32) {
+        self.send(
+            &format!("breakpoint set -f \"{}\" -l {line}", file.display()),
+            Kind::BpSet(file.to_path_buf(), line),
+        );
+    }
+
+    pub fn has_breakpoint(&self, file: &Path, line: u32) -> bool {
+        self.settings.breakpoints.iter().any(|b| b.file == file && b.line == line)
+    }
+
+    /// Purpose: Toggle a software breakpoint on a source line, in LLDB and in the settings.
+    /// Reference: Req: SSS-032, plans/20261223_114633_periscope-egui-lldb-frontend.md
+    /// Reference: Req: SSS-030, plans/20261223_114633_periscope-egui-lldb-frontend.md
+    pub fn toggle_breakpoint(&mut self, file: &Path, line: u32) {
+        if self.has_breakpoint(file, line) {
+            self.settings.breakpoints.retain(|b| !(b.file == file && b.line == line));
+            if let Some(id) = self.bp_ids.remove(&(file.to_path_buf(), line)) {
+                self.send(&format!("breakpoint delete {id}"), Kind::Quiet);
+            }
+        } else {
+            self.settings.breakpoints.push(Breakpoint { file: file.to_path_buf(), line });
+            if self.session.is_some() {
+                self.send_bp_set(file, line);
+            }
+        }
+        self.save_settings();
+    }
+
+    /// Purpose: Fork QEMU halted and attach LLDB to its gdb stub.
+    /// Reference: Req: SSS-010, plans/20261223_114633_periscope-egui-lldb-frontend.md
+    /// Reference: Req: SSS-013, plans/20261223_114633_periscope-egui-lldb-frontend.md
+    pub fn run(&mut self) {
+        if self.state != State::Loaded && self.state != State::Exited {
+            return;
+        }
+        let Some(elf) = self.elf().map(Path::to_path_buf) else { return };
+        let cfg = QemuConfig {
+            elf,
+            gdb_port: self.settings.gdb_port,
+            can_interface: self.settings.can_interface.clone(),
+            extra_args: self.settings.qemu_extra_args.clone(),
+        };
+        match Qemu::spawn(&self.tool("qemu-system-ppc"), &cfg) {
+            Ok(q) => {
+                self.qemu_command = q.command_line.clone();
+                push_capped(&mut self.qemu_log, format!("$ {}", q.command_line));
+                self.qemu = Some(q);
+                self.state = State::Connecting;
+                self.connect_started = Some(Instant::now());
+                self.connect_retry_at = Some(Instant::now() + CONNECT_RETRY);
+                self.status = "Starting QEMU".into();
+            }
+            Err(e) => self.fail(format!("cannot start QEMU: {e}")),
+        }
+    }
+
+    /// Purpose: Retry gdb-remote until QEMU has opened its port.
+    /// Reference: Req: IRS-011, plans/20261223_114633_periscope-egui-lldb-frontend.md
+    fn try_connect(&mut self) {
+        self.connect_retry_at = None;
+        let port = self.settings.gdb_port;
+        self.send(&format!("gdb-remote 127.0.0.1:{port}"), Kind::Connect);
+    }
+
+    /// Purpose: End the target session: kill the process in LLDB and QEMU itself.
+    /// Reference: Req: SSS-014, plans/20261223_114633_periscope-egui-lldb-frontend.md
+    pub fn stop_session(&mut self) {
+        if matches!(self.state, State::Running | State::Stopped | State::Connecting) {
+            self.send("process kill", Kind::Quiet);
+        }
+        if self.qemu.take().is_some() {
+            push_capped(&mut self.qemu_log, "QEMU stopped".into());
+        }
+        self.connect_started = None;
+        self.connect_retry_at = None;
+        self.frames.clear();
+        self.location = None;
+        if self.session.is_some() && self.state != State::NoProject {
+            self.state = State::Loaded;
+            self.status = "Loaded".into();
+        }
+    }
+
+    /// Purpose: The execution commands behind F5, Shift+F5 and F10 to F12.
+    /// Reference: Req: SSS-030, plans/20261223_114633_periscope-egui-lldb-frontend.md
+    /// Reference: Req: SSS-021, plans/20261223_114633_periscope-egui-lldb-frontend.md
+    pub fn continue_(&mut self) {
+        match self.state {
+            State::Stopped => self.send("process continue", Kind::Quiet),
+            State::Loaded | State::Exited => self.run(),
+            _ => {}
+        }
+    }
+
+    pub fn interrupt(&mut self) {
+        if self.state == State::Running {
+            self.send("process interrupt", Kind::Quiet);
+        }
+    }
+
+    fn step(&mut self, cmd: &str) {
+        if self.state == State::Stopped {
+            self.send(cmd, Kind::Quiet);
+        }
+    }
+
+    pub fn step_over(&mut self) {
+        self.step("thread step-over");
+    }
+
+    pub fn step_into(&mut self) {
+        self.step("thread step-in");
+    }
+
+    pub fn step_out(&mut self) {
+        self.step("thread step-out");
+    }
+
+    pub fn step_instruction(&mut self) {
+        self.step("thread step-inst");
+    }
+
+    pub fn console_command(&mut self, cmd: &str) {
+        if !cmd.trim().is_empty() {
+            self.send(cmd, Kind::Console);
+        }
+    }
+
+    /// Purpose: Select a frame from the call stack and show its source.
+    /// Reference: Req: SSS-044, plans/20261223_114633_periscope-egui-lldb-frontend.md
+    pub fn select_frame(&mut self, index: usize) {
+        if index < self.frames.len() && self.state == State::Stopped {
+            self.selected_frame = index;
+            self.send(&format!("frame select {index}"), Kind::Quiet);
+            self.send("frame variable", Kind::Locals);
+            self.show_frame(index);
+        }
+    }
+
+    /// Purpose: Read memory for the Memory tab.
+    /// Reference: Req: SSS-042, plans/20261223_114633_periscope-egui-lldb-frontend.md
+    pub fn read_memory(&mut self) {
+        if self.state == State::Stopped && !self.memory_expr.trim().is_empty() {
+            let cmd = format!("memory read --force -c {} -- {}", self.memory_len, self.memory_expr.trim());
+            self.send(&cmd, Kind::Memory);
+        }
+    }
+
+    pub fn add_watch(&mut self, expr: String) {
+        self.settings.watches.push(expr);
+        self.save_settings();
+        self.refresh_watches();
+    }
+
+    pub fn remove_watch(&mut self, i: usize) {
+        if i < self.settings.watches.len() {
+            self.settings.watches.remove(i);
+            self.save_settings();
+            self.refresh_watches();
+        }
+    }
+
+    /// Purpose: Evaluate the watch expressions.
+    /// Reference: Req: SSS-043, plans/20261223_114633_periscope-egui-lldb-frontend.md
+    fn refresh_watches(&mut self) {
+        self.watch_values = vec![String::new(); self.settings.watches.len()];
+        if self.state == State::Stopped {
+            for (i, w) in self.settings.watches.clone().iter().enumerate() {
+                self.send(&format!("expression -- {w}"), Kind::Watch(i));
+            }
+        }
+    }
+
+    /// Purpose: Refresh every tab after a stop.
+    /// Reference: Req: SSS-023, plans/20261223_114633_periscope-egui-lldb-frontend.md
+    /// Reference: Req: SSS-041, plans/20261223_114633_periscope-egui-lldb-frontend.md
+    /// Reference: Req: SSS-043, plans/20261223_114633_periscope-egui-lldb-frontend.md
+    fn refresh(&mut self) {
+        self.send("thread backtrace", Kind::Backtrace);
+        self.send("register read", Kind::Registers);
+        self.send("frame variable", Kind::Locals);
+        self.refresh_watches();
+        self.read_memory();
+    }
+
+    fn show_frame(&mut self, index: usize) {
+        let Some(f) = self.frames.get(index).cloned() else { return };
+        self.location = match (&f.file, f.line) {
+            (Some(file), Some(line)) => Some((settings::apply_maps(&self.settings.path_maps, file), line)),
+            _ => None,
+        };
+        if let Some(elf) = self.elf().map(Path::to_path_buf) {
+            let objdump = self.tool("powerpc-unknown-eabi-llvm-objdump");
+            self.disassembly = disasm::disassemble(&objdump, &elf, Some(&f.function), f.pc)
+                .or_else(|_| disasm::disassemble(&objdump, &elf, None, f.pc))
+                .unwrap_or_else(|e| e);
+        }
+        self.stop_count += 1;
+    }
+
+    fn on_output(&mut self, kind: Kind, cmd: &str, text: String) {
+        let errs = parse::errors(&text);
+        let quiet_errors = matches!(kind, Kind::Watch(_) | Kind::Memory);
+        match kind {
+            Kind::Connect => {
+                let in_time = self.connect_started.is_some_and(|t| t.elapsed() < CONNECT_TIMEOUT);
+                if !errs.is_empty() && self.state == State::Connecting {
+                    if in_time {
+                        self.connect_retry_at = Some(Instant::now() + CONNECT_RETRY);
+                    } else {
+                        self.fail(format!("cannot attach to QEMU: {}", errs.join(" ")));
+                        self.stop_session();
+                    }
+                    return;
+                }
+                self.connect_started = None;
+                self.status = format!("Attached to QEMU on port {}", self.settings.gdb_port);
+            }
+            Kind::Load => {
+                if errs.is_empty() {
+                    self.state = State::Loaded;
+                    self.status = "Loaded".into();
+                }
+            }
+            Kind::BpSet(file, line) => {
+                if let Some(id) = parse::parse_breakpoint_id(&text) {
+                    self.bp_ids.insert((file, line), id);
+                }
+            }
+            Kind::Backtrace => {
+                self.frames = parse::parse_backtrace(&text);
+                self.selected_frame = 0;
+                self.show_frame(0);
+            }
+            Kind::Registers => self.registers = text,
+            Kind::Locals => self.locals = text,
+            Kind::Watch(i) => {
+                if let Some(v) = self.watch_values.get_mut(i) {
+                    *v = text.trim().to_string();
+                }
+            }
+            Kind::Memory => self.memory = text,
+            Kind::Console | Kind::Quiet => {}
+        }
+        if !errs.is_empty() && !quiet_errors {
+            self.status = format!("{cmd}: {}", errs.join(" "));
+        }
+    }
+
+    /// Purpose: Drain LLDB and QEMU output and advance the state; called every UI frame.
+    /// Reference: Req: SSS-022, plans/20261223_114633_periscope-egui-lldb-frontend.md
+    /// Reference: Req: SSS-014, plans/20261223_114633_periscope-egui-lldb-frontend.md
+    pub fn poll(&mut self) {
+        if self.connect_retry_at.is_some_and(|t| Instant::now() >= t) {
+            self.try_connect();
+        }
+        let mut events = Vec::new();
+        if let Some(s) = self.session.as_ref() {
+            events.extend(s.events.try_iter());
+        }
+        for ev in events {
+            match ev {
+                Event::Line(l) => push_capped(&mut self.console, l),
+                Event::Output { id, cmd, text } => {
+                    let kind = self.pending.remove(&id).unwrap_or(Kind::Quiet);
+                    self.on_output(kind, &cmd, text);
+                }
+                Event::Process(ProcessEvent::Resuming) => {
+                    self.state = State::Running;
+                    self.status = "Running".into();
+                }
+                Event::Process(ProcessEvent::Stopped) => {
+                    if self.qemu.is_some() {
+                        self.state = State::Stopped;
+                        self.status = "Stopped".into();
+                        self.refresh();
+                    }
+                }
+                Event::Process(ProcessEvent::Exited(why)) => {
+                    if self.qemu.is_some() {
+                        self.state = State::Exited;
+                        self.status = format!("Process {why}");
+                    }
+                }
+                Event::Ended(why) => {
+                    self.session = None;
+                    self.state = State::NoProject;
+                    self.fail(why);
+                }
+            }
+        }
+        let mut lines = Vec::new();
+        let mut ended = None;
+        if let Some(q) = self.qemu.as_mut() {
+            lines.extend(q.output.try_iter());
+            ended = q.exit_status();
+        }
+        for l in lines {
+            push_capped(&mut self.qemu_log, l);
+        }
+        if let Some(st) = ended {
+            self.qemu = None;
+            self.fail(format!("QEMU exited: {st}"));
+            if self.session.is_some() {
+                self.state = State::Loaded;
+            }
+        }
+    }
+
+    pub fn busy(&self) -> bool {
+        !self.pending.is_empty() || matches!(self.state, State::Running | State::Connecting)
+    }
+
+    pub fn can_interfaces(&self) -> Vec<String> {
+        qemu::can_interfaces()
+    }
+}
+
+impl Drop for Debugger {
+    fn drop(&mut self) {
+        self.qemu = None;
+        self.session = None;
+    }
+}
