@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Periscope: LLDB frontend for the e200 QEMU board</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<nav>
+  <a class="brand" href="index.html">Periscope</a>
+  <a class="active" href="index.html">Overview</a>
+  <a href="usage.html">Usage</a>
+  <a href="screenshots.html">Screenshots</a>
+  <a href="requirements.html">Requirements</a>
+</nav>
+<main>
+  <h1>Periscope</h1>
+  <p class="lede">A view into a machine you cannot see: an egui debugger frontend for LLVM's LLDB, debugging DEVKIT-MPC5744P firmware running in the e200 fork of QEMU.</p>
+
+  <figure>
+    <img src="screenshots/overview.png" alt="Periscope stopped at a breakpoint in main.c, with VLE disassembly below">
+    <figcaption>Hello_World_FreeRTOS stopped at <code>main.c:160</code>. The Disassembly tab shows the VLE instructions around the PC.</figcaption>
+  </figure>
+
+  <div class="cards">
+    <div class="card"><h3>LLDB engine</h3><p>Every debug action goes through <code>powerpc-unknown-eabi-lldb</code> from the e200 toolchain.</p></div>
+    <div class="card"><h3>QEMU on Run</h3><p>Forks <code>qemu-system-ppc -M devkit-mpc5744p</code> halted, with a gdb stub, then attaches.</p></div>
+    <div class="card"><h3>SocketCAN</h3><p>Binds the board's FlexCAN bus to a host interface such as <code>vcan0</code> before Run.</p></div>
+    <div class="card"><h3>Familiar keys</h3><p><kbd>F5</kbd> <kbd>F9</kbd> <kbd>F10</kbd> <kbd>F11</kbd> <kbd>F12</kbd> work as in other IDEs.</p></div>
+  </div>
+
+  <h2>How it fits together</h2>
+  <pre><code>  ┌──────────── Periscope (egui) ────────────┐
+  │ source view · toolbar · tabs · settings  │
+  │            debugger.rs (policy)          │
+  │   lldb/session.rs        qemu.rs         │
+  └──────┬───────────────────────┬───────────┘
+   pipe: commands + output   fork, joined output
+         │                       │
+  powerpc-unknown-eabi-lldb ── gdb-remote ── qemu-system-ppc
+                                             -M devkit-mpc5744p
+                                             └─ can-host-socketcan ─ vcan0</code></pre>
+  <p>The e200 toolchain has no <code>liblldb</code>, Python or <code>lldb-dap</code>, so Periscope drives the LLDB command line. Each command is followed by a comment line (<code># PERISCOPE-SYNC n</code>). LLDB echoes that comment, which marks where the command's output ends. Process state changes (<code>Process 1 stopped</code>) arrive asynchronously. After each stop, Periscope reads the location from a fresh <code>thread backtrace</code>. Disassembly comes from <code>llvm-objdump</code>, because LLDB 24 does not decode most VLE instructions.</p>
+
+  <h2>Known limits</h2>
+  <ul>
+    <li>LLDB 24 does not unwind out of VLE leaf functions, so their call stack shows one frame.</li>
+    <li>Breakpoints are software breakpoints. Hardware breakpoints come with HIL testing.</li>
+    <li>If the ELF was built in another folder, add a source path map, or breakpoints will not resolve. Periscope warns when that happens.</li>
+  </ul>
+
+  <h2>Get it</h2>
+  <pre><code>packaging/build-deb.sh
+sudo apt install ./dist/periscope_*.deb
+/opt/e200-toolchain/bin/periscope /path/to/build/folder</code></pre>
+</main>
+<footer>Periscope · Rust + egui + LLDB · <a href="../reqs/html/index.html">requirements</a></footer>
+</body>
+</html>
