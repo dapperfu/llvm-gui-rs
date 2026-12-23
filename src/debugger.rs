@@ -446,6 +446,15 @@ impl Debugger {
                 }
             }
             Kind::BpSet(file, line) => {
+                /* Purpose: Say when a breakpoint matches no code, instead of letting the target run past it.
+                 * Rationale: The usual cause is a folder whose paths differ from the debug information; a path map fixes it.
+                 * Reference: Req: SSS-060, plans/20261223_114633_periscope-egui-lldb-frontend.md */
+                if text.contains("no locations") {
+                    self.fail(format!(
+                        "breakpoint {}:{line} matches no code; if the ELF was built in another folder, add a source path map",
+                        file.display()
+                    ));
+                }
                 if let Some(id) = parse::parse_breakpoint_id(&text) {
                     self.bp_ids.insert((file, line), id);
                 }
