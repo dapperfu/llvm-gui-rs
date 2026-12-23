@@ -34,14 +34,7 @@ Periscope shall open a firmware build folder and find in it the ELF image, the l
 UID: SRS-004
 TITLE: Run the board in QEMU
 STATEMENT: >>>
-Periscope shall start the board model in qemu-system-ppc as a child process, halted, with a gdb-remote port, when the user presses Run.
-<<<
-
-[REQUIREMENT]
-UID: SRS-005
-TITLE: Attach to a SocketCAN interface
-STATEMENT: >>>
-Periscope shall let the user bind the board's CAN bus to a host SocketCAN interface before Run.
+Periscope shall start the board model in qemu-system-e200 as a child process, halted, with a gdb-remote port, when the user presses Run.
 <<<
 
 [REQUIREMENT]
@@ -83,7 +76,7 @@ Periscope shall remap source paths recorded in the debug information to paths on
 UID: SRS-011
 TITLE: Per-project persistence
 STATEMENT: >>>
-Periscope shall save breakpoints, the CAN interface, QEMU options and path maps per build folder, and restore them when the folder is opened again.
+Periscope shall save breakpoints, the remote target, QEMU options and path maps per build folder, and restore them when the folder is opened again.
 <<<
 
 [REQUIREMENT]
@@ -98,4 +91,11 @@ UID: SRS-013
 TITLE: Diagnosable failure
 STATEMENT: >>>
 Periscope shall report a missing tool, a failed QEMU start or an LLDB error to the user with the underlying message, and shall not exit.
+<<<
+
+[REQUIREMENT]
+UID: SRS-014
+TITLE: Attach to a running session
+STATEMENT: >>>
+Periscope shall attach LLDB over TCP to a gdb stub that is already running, at a host and port the user chooses from the menu bar, and shall default to localhost:1234.
 <<<
