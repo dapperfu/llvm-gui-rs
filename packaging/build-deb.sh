@@ -33,7 +33,7 @@ Section: devel
 Priority: optional
 Depends: libc6, libgl1, libx11-6, libxkbcommon0
 Description: egui frontend for LLDB on the e200 QEMU board
- Periscope debugs DEVKIT-MPC5744P firmware running in qemu-system-ppc,
+ Periscope debugs DEVKIT-MPC5744P firmware running in qemu-system-e200,
  using powerpc-unknown-eabi-lldb from /opt/e200-toolchain.
 EOF
 mkdir -p dist
