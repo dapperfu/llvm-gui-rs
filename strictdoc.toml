@@ -1,0 +1,12 @@
+[project]
+title = "Periscope Requirements"
+html_root = "reqs/html"
+
+include_doc_paths = [
+  "reqs/**",
+]
+
+exclude_doc_paths = [
+  "reqs/html/**",
+  ".rules/**",
+]
