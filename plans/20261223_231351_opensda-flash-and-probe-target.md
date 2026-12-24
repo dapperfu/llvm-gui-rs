@@ -28,7 +28,7 @@
 
 - [x] Save this plan in `plans/`
 - [x] Requirements: SRS-015, SRS-016, SSS-080..SSS-085, SSS-050, IRS-014, IRS-015, IRS-020, TP-006, TP-013
-- [ ] Regenerate reqs/html
+- [x] Regenerate reqs/html
 - [ ] src/opensda.rs: probe parsing, server and flash command lines, child process
 - [ ] settings.rs: target kind, probe, device, speed, server args, attach-only
 - [ ] debugger.rs: target mode, probe list, run via opensda-server, flash job

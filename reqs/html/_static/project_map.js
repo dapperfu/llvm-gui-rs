@@ -7,7 +7,7 @@ window.StrictDoc.project.map = {
 
   {"_LINK":"None-Periscope-System-Requirements" },
 
-  {"_LINK":"393dab2472b846f98ac8f67cc3939f18" },
+  {"_LINK":"69942aa272754c139822ce868f0c92bf" },
 
   {"UID":"SRS-001","_LINK":"SRS-001" },
 
@@ -33,13 +33,17 @@ window.StrictDoc.project.map = {
 
   {"UID":"SRS-013","_LINK":"SRS-013" },
 
-  {"UID":"SRS-014","_LINK":"SRS-014" }, ],
+  {"UID":"SRS-014","_LINK":"SRS-014" },
+
+  {"UID":"SRS-015","_LINK":"SRS-015" },
+
+  {"UID":"SRS-016","_LINK":"SRS-016" }, ],
  "sss/SSS.sdoc.html": [
 
 
   {"_LINK":"None-Periscope-Software-Requirements" },
 
-  {"_LINK":"72ce874a2ab642a0940645984575822c" },
+  {"_LINK":"b1f93819c4084869aa81bf6085aafdbd" },
 
   {"_LINK":"1-Build-folder" },
 
@@ -113,7 +117,21 @@ window.StrictDoc.project.map = {
 
   {"UID":"SSS-060","_LINK":"SSS-060" },
 
-  {"_LINK":"8-Packaging" },
+  {"_LINK":"8-Hardware-target" },
+
+  {"UID":"SSS-080","_LINK":"SSS-080" },
+
+  {"UID":"SSS-081","_LINK":"SSS-081" },
+
+  {"UID":"SSS-082","_LINK":"SSS-082" },
+
+  {"UID":"SSS-083","_LINK":"SSS-083" },
+
+  {"UID":"SSS-084","_LINK":"SSS-084" },
+
+  {"UID":"SSS-085","_LINK":"SSS-085" },
+
+  {"_LINK":"9-Packaging" },
 
   {"UID":"SSS-070","_LINK":"SSS-070" },
 
@@ -123,7 +141,7 @@ window.StrictDoc.project.map = {
 
   {"_LINK":"None-Periscope-Interface-Requirements" },
 
-  {"_LINK":"85a81e3e05ee41b2b3cd9f34c5ad77f9" },
+  {"_LINK":"8aca71a7ecc54a10a226bfe751f9c40c" },
 
   {"UID":"IRS-001","_LINK":"IRS-001" },
 
@@ -139,6 +157,10 @@ window.StrictDoc.project.map = {
 
   {"UID":"IRS-013","_LINK":"IRS-013" },
 
+  {"UID":"IRS-014","_LINK":"IRS-014" },
+
+  {"UID":"IRS-015","_LINK":"IRS-015" },
+
   {"UID":"IRS-020","_LINK":"IRS-020" },
 
   {"UID":"IRS-030","_LINK":"IRS-030" }, ],
@@ -147,7 +169,7 @@ window.StrictDoc.project.map = {
 
   {"_LINK":"None-Periscope-Test-Plan" },
 
-  {"_LINK":"ad90d4e190fd4985bf0e635a78276066" },
+  {"_LINK":"c4324575993d4e1da1a98af62ed101b2" },
 
   {"UID":"TP-001","_LINK":"TP-001" },
 
@@ -164,6 +186,10 @@ window.StrictDoc.project.map = {
   {"UID":"TP-011","_LINK":"TP-011" },
 
   {"UID":"TP-012","_LINK":"TP-012" },
+
+  {"UID":"TP-006","_LINK":"TP-006" },
+
+  {"UID":"TP-013","_LINK":"TP-013" },
 
   {"UID":"TP-020","_LINK":"TP-020" },
 
