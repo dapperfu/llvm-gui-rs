@@ -13,6 +13,16 @@ pub struct Breakpoint {
     pub line: u32,
 }
 
+/// Purpose: Which target Run starts.
+/// Reference: Req: SSS-080, plans/20261223_231351_opensda-flash-and-probe-target.md
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Target {
+    #[default]
+    Qemu,
+    Opensda,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PathMap {
     pub from: String,
@@ -35,6 +45,15 @@ pub struct ProjectSettings {
     pub breakpoints: Vec<Breakpoint>,
     pub path_maps: Vec<PathMap>,
     pub watches: Vec<String>,
+    /// OpenSDA board session and flash options.
+    /// Reference: Req: SSS-050, plans/20261223_231351_opensda-flash-and-probe-target.md
+    /// Reference: Req: IRS-020, plans/20261223_231351_opensda-flash-and-probe-target.md
+    pub target: Target,
+    pub probe: Option<String>,
+    pub device: String,
+    pub speed_khz: u32,
+    pub server_args: Vec<String>,
+    pub attach_only: bool,
 }
 
 impl Default for ProjectSettings {
@@ -47,6 +66,12 @@ impl Default for ProjectSettings {
             breakpoints: Vec::new(),
             path_maps: Vec::new(),
             watches: Vec::new(),
+            target: Target::Qemu,
+            probe: None,
+            device: crate::opensda::DEFAULT_DEVICE.into(),
+            speed_khz: crate::opensda::DEFAULT_SPEED_KHZ,
+            server_args: Vec::new(),
+            attach_only: false,
         }
     }
 }
@@ -136,6 +161,12 @@ mod tests {
             breakpoints: vec![Breakpoint { file: "src/main.c".into(), line: 160 }],
             path_maps: vec![PathMap { from: "/build".into(), to: "/home/x".into() }],
             watches: vec!["xTickCount".into()],
+            target: Target::Opensda,
+            probe: Some("51746E56".into()),
+            device: "MPC5748G".into(),
+            speed_khz: 1000,
+            server_args: vec!["-kernel=freertos".into()],
+            attach_only: true,
         };
         s.save(tmp.path()).unwrap();
         assert_eq!(ProjectSettings::load(tmp.path()), s);
