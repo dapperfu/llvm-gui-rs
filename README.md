@@ -11,10 +11,13 @@ in the e200 fork of QEMU (`qemu-system-e200 -M devkit-mpc5744p`).
 - **Session > Connect…** attaches to a QEMU (or any gdb stub) that is already
   running, at `localhost:1234` by default, and leaves it running. Disconnect
   detaches without killing it.
+- **OpenSDA** target: pick a connected probe from the refreshable dropdown, then
+  **Run** debugs the board through `opensda-server`, and **Flash** erases and
+  programs the selected ELF with `opensda flash --verify`.
 - Keys: <kbd>F5</kbd> continue, <kbd>Shift+F5</kbd> stop, <kbd>F9</kbd> breakpoint,
   <kbd>F10</kbd> over, <kbd>F11</kbd> into, <kbd>Shift+F11</kbd> out, <kbd>F12</kbd> instruction step.
 - Tabs: disassembly (VLE through llvm-objdump), registers, memory, locals and
-  watches, call stack, breakpoints, LLDB console, QEMU output, linker map.
+  watches, call stack, breakpoints, LLDB console, target output (QEMU, GDB server, flash), linker map.
 - Breakpoints, the connect target, QEMU arguments, path maps and watches are saved
   in `.periscope.toml` in the build folder.
 
@@ -26,7 +29,8 @@ target/release/periscope /projects/DEVKIT-MPC5744P-Examples/examples/basics/Hell
 ```
 
 Requires `/opt/e200-toolchain` with `powerpc-unknown-eabi-lldb`,
-`powerpc-unknown-eabi-llvm-objdump` and `qemu-system-e200`.
+`powerpc-unknown-eabi-llvm-objdump`, `powerpc-unknown-eabi-llvm-objcopy`,
+`qemu-system-e200`, `opensda` and `opensda-server`.
 
 ## Package
 
