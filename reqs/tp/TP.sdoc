@@ -109,6 +109,40 @@ RELATIONS:
   VALUE: SSS-040
 
 [REQUIREMENT]
+UID: TP-006
+TITLE: OpenSDA command lines
+STATEMENT: >>>
+Unit tests: the -showhardware sample with a [DUPLICATE] line gives one probe with id and label; the server arguments include -port, -device, -serverport and -speed, and -attachonly only when chosen; the flash arguments include --verify, the device, the port and the probe.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SSS-081
+- TYPE: Parent
+  VALUE: SSS-082
+- TYPE: Parent
+  VALUE: SSS-083
+- TYPE: Parent
+  VALUE: SSS-084
+
+[REQUIREMENT]
+UID: TP-013
+TITLE: Debug session on the board
+STATEMENT: >>>
+Integration test, skipped when no probe is connected: list the probes, run an OpenSDA session on the first, stop at the reset vector, set a breakpoint, end the session and check the server has exited. It does not flash. Flash is tested manually: flash the example, see Flash succeeded and the LED blink.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SSS-080
+- TYPE: Parent
+  VALUE: SSS-081
+- TYPE: Parent
+  VALUE: SSS-082
+- TYPE: Parent
+  VALUE: SSS-084
+- TYPE: Parent
+  VALUE: SSS-085
+
+[REQUIREMENT]
 UID: TP-020
 TITLE: Package filename
 STATEMENT: >>>

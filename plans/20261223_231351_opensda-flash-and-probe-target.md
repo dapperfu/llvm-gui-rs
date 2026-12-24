@@ -27,7 +27,7 @@
 ## TODO
 
 - [x] Save this plan in `plans/`
-- [ ] Requirements: SRS-015, SRS-016; SSS-018..SSS-022 range as new IDs SSS-080..SSS-085; IRS-014, IRS-015; TP-006, TP-013
+- [x] Requirements: SRS-015, SRS-016, SSS-080..SSS-085, SSS-050, IRS-014, IRS-015, IRS-020, TP-006, TP-013
 - [ ] Regenerate reqs/html
 - [ ] src/opensda.rs: probe parsing, server and flash command lines, child process
 - [ ] settings.rs: target kind, probe, device, speed, server args, attach-only
