@@ -4,9 +4,11 @@
 use crate::disasm;
 use crate::lldb::parse::{self, Frame};
 use crate::lldb::session::{Event, ProcessEvent, Session};
+use crate::opensda::{self, BoardConfig, FlashEvent, Probe, Server};
 use crate::project::{self, Project};
 use crate::qemu::{self, Qemu, QemuConfig};
-use crate::settings::{self, AppConfig, Breakpoint, ProjectSettings};
+use crate::settings::{self, AppConfig, Breakpoint, ProjectSettings, Target};
+use std::sync::mpsc::Receiver;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -14,6 +16,8 @@ use std::time::{Duration, Instant};
 const CONSOLE_LINES: usize = 5000;
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 const CONNECT_RETRY: Duration = Duration::from_millis(200);
+/// The P&E server loads its library and resets the core before it listens: about 6 s.
+const BOARD_CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum State {
@@ -80,6 +84,10 @@ pub struct Debugger {
     pending: HashMap<u64, Kind>,
     connect_started: Option<Instant>,
     connect_retry_at: Option<Instant>,
+    /// Probes from the last refresh, for the OpenSDA dropdown.
+    pub probes: Vec<Probe>,
+    server: Option<Server>,
+    flash_job: Option<Receiver<FlashEvent>>,
     /// Bumped on every stop so the UI can scroll to the new location once.
     pub stop_count: u64,
 }
@@ -121,6 +129,9 @@ impl Debugger {
             connect_started: None,
             connect_retry_at: None,
             stop_count: 0,
+            probes: Vec::new(),
+            server: None,
+            flash_job: None,
         }
     }
 
@@ -261,6 +272,10 @@ impl Debugger {
         if self.state != State::Loaded && self.state != State::Exited {
             return;
         }
+        if self.settings.target == Target::Opensda {
+            self.run_board();
+            return;
+        }
         let Some(elf) = self.elf().map(Path::to_path_buf) else { return };
         let cfg = QemuConfig {
             elf,
@@ -280,6 +295,86 @@ impl Debugger {
             }
             Err(e) => self.fail(format!("cannot start QEMU: {e}")),
         }
+    }
+
+    fn board_config(&self) -> Option<BoardConfig> {
+        Some(BoardConfig {
+            probe: self.settings.probe.clone()?,
+            device: self.settings.device.clone(),
+            port: opensda::DEFAULT_PORT,
+            speed_khz: self.settings.speed_khz,
+            attach_only: self.settings.attach_only,
+            extra_args: self.settings.server_args.clone(),
+        })
+    }
+
+    /// Purpose: Read the connected probes again and choose the only one when none is chosen.
+    /// Reference: Req: SSS-081, plans/20261223_231351_opensda-flash-and-probe-target.md
+    pub fn refresh_probes(&mut self) {
+        match opensda::list_probes(&self.tool(opensda::SERVER)) {
+            Ok(p) => {
+                self.probes = p;
+                let chosen = self.settings.probe.as_ref().is_some_and(|c| self.probes.iter().any(|p| &p.id == c));
+                if !chosen && self.probes.len() == 1 {
+                    self.settings.probe = Some(self.probes[0].id.clone());
+                    self.save_settings();
+                }
+                self.status = format!("{} OpenSDA probe(s) connected", self.probes.len());
+            }
+            Err(e) => self.fail(format!("cannot list probes: {e}")),
+        }
+    }
+
+    /// Purpose: Start opensda-server for the chosen probe and attach LLDB to it.
+    /// Reference: Req: SSS-082, plans/20261223_231351_opensda-flash-and-probe-target.md
+    /// Reference: Req: IRS-014, plans/20261223_231351_opensda-flash-and-probe-target.md
+    fn run_board(&mut self) {
+        let Some(cfg) = self.board_config() else {
+            self.fail("choose an OpenSDA probe first".into());
+            return;
+        };
+        if self.flash_job.is_some() {
+            self.fail("wait for the flash to finish".into());
+            return;
+        }
+        match Server::spawn(&self.tool(opensda::SERVER), &cfg) {
+            Ok(s) => {
+                self.qemu_command = s.command_line.clone();
+                push_capped(&mut self.qemu_log, format!("$ {}", s.command_line));
+                self.server = Some(s);
+                self.connect_target = format!("127.0.0.1:{}", cfg.port);
+                self.state = State::Connecting;
+                self.connect_started = Some(Instant::now());
+                self.connect_retry_at = Some(Instant::now() + CONNECT_RETRY);
+                self.status = format!("Starting the GDB server for {}", cfg.probe);
+            }
+            Err(e) => self.fail(format!("cannot start {}: {e}", opensda::SERVER)),
+        }
+    }
+
+    /// Purpose: Flash needs an ELF, a chosen probe, and no session or flash using the probe.
+    /// Reference: Req: SSS-085, plans/20261223_231351_opensda-flash-and-probe-target.md
+    pub fn can_flash(&self) -> bool {
+        matches!(self.state, State::Loaded | State::Exited)
+            && self.server.is_none()
+            && self.flash_job.is_none()
+            && self.settings.probe.is_some()
+            && self.elf().is_some()
+    }
+
+    pub fn flashing(&self) -> bool {
+        self.flash_job.is_some()
+    }
+
+    /// Purpose: Convert the ELF to hex and program it through the chosen probe; the UI has confirmed the erase.
+    /// Reference: Req: SSS-084, plans/20261223_231351_opensda-flash-and-probe-target.md
+    pub fn flash(&mut self) {
+        if !self.can_flash() {
+            return;
+        }
+        let (Some(cfg), Some(elf)) = (self.board_config(), self.elf().map(Path::to_path_buf)) else { return };
+        self.status = format!("Flashing {}", elf.display());
+        self.flash_job = Some(opensda::flash(self.tool(opensda::OBJCOPY), self.tool(opensda::FLASHER), elf, cfg));
     }
 
     /// Purpose: Retry gdb-remote until QEMU has opened its port.
@@ -316,7 +411,7 @@ impl Debugger {
 
     /// True while a target is behind LLDB: QEMU that Periscope started, or an attached session.
     fn target_live(&self) -> bool {
-        self.qemu.is_some() || self.attached
+        self.qemu.is_some() || self.server.is_some() || self.attached
     }
 
     /// Purpose: End the target session: kill the process in LLDB and QEMU itself, or only detach from a session Periscope did not start.
@@ -324,12 +419,16 @@ impl Debugger {
     /// Reference: Req: SSS-016, plans/20261223_160500_attach-tcp-remove-can.md
     pub fn stop_session(&mut self) {
         if matches!(self.state, State::Running | State::Stopped | State::Connecting) {
-            let cmd = if self.attached { "process detach" } else { "process kill" };
+            /* Rationale: Detach from the board, so the firmware keeps running and the single-session server exits on its own. */
+            let cmd = if self.attached || self.server.is_some() { "process detach" } else { "process kill" };
             self.send(cmd, Kind::Quiet);
         }
         self.attached = false;
         if self.qemu.take().is_some() {
             push_capped(&mut self.qemu_log, "QEMU stopped".into());
+        }
+        if self.server.take().is_some() {
+            push_capped(&mut self.qemu_log, "GDB server stopped".into());
         }
         self.connect_started = None;
         self.connect_retry_at = None;
@@ -463,7 +562,8 @@ impl Debugger {
         let quiet_errors = matches!(kind, Kind::Watch(_) | Kind::Memory);
         match kind {
             Kind::Connect => {
-                let in_time = self.connect_started.is_some_and(|t| t.elapsed() < CONNECT_TIMEOUT);
+                let limit = if self.server.is_some() { BOARD_CONNECT_TIMEOUT } else { CONNECT_TIMEOUT };
+                let in_time = self.connect_started.is_some_and(|t| t.elapsed() < limit);
                 if !errs.is_empty() && self.state == State::Connecting {
                     if in_time {
                         self.connect_retry_at = Some(Instant::now() + CONNECT_RETRY);
@@ -579,16 +679,64 @@ impl Debugger {
                 self.state = State::Loaded;
             }
         }
+        self.poll_board();
+    }
+
+    /// Purpose: Drain the GDB server and flash output into the Target tab and report how they ended.
+    /// Reference: Req: SSS-082, plans/20261223_231351_opensda-flash-and-probe-target.md
+    /// Reference: Req: SSS-084, plans/20261223_231351_opensda-flash-and-probe-target.md
+    fn poll_board(&mut self) {
+        let mut lines = Vec::new();
+        let mut ended = None;
+        if let Some(s) = self.server.as_mut() {
+            lines.extend(s.output.try_iter());
+            ended = s.exit_status();
+        }
+        for l in lines {
+            push_capped(&mut self.qemu_log, l);
+        }
+        if let Some(st) = ended {
+            self.server = None;
+            push_capped(&mut self.qemu_log, format!("GDB server exited: {st}"));
+            if matches!(self.state, State::Connecting | State::Running | State::Stopped) {
+                self.fail(format!("GDB server exited: {st}"));
+                if self.session.is_some() {
+                    self.state = State::Loaded;
+                }
+            }
+        }
+        let mut done = None;
+        if let Some(rx) = self.flash_job.as_ref() {
+            for ev in rx.try_iter() {
+                match ev {
+                    FlashEvent::Line(l) => push_capped(&mut self.qemu_log, l),
+                    FlashEvent::Done(r) => done = Some(r),
+                }
+            }
+        }
+        match done {
+            Some(Ok(())) => {
+                self.flash_job = None;
+                self.status = "Flash succeeded; the target is running".into();
+                push_capped(&mut self.qemu_log, self.status.clone());
+            }
+            Some(Err(e)) => {
+                self.flash_job = None;
+                self.fail(e);
+            }
+            None => {}
+        }
     }
 
     pub fn busy(&self) -> bool {
-        !self.pending.is_empty() || matches!(self.state, State::Running | State::Connecting)
+        self.flash_job.is_some() || !self.pending.is_empty() || matches!(self.state, State::Running | State::Connecting)
     }
 }
 
 impl Drop for Debugger {
     fn drop(&mut self) {
         self.qemu = None;
+        self.server = None;
         self.session = None;
     }
 }
