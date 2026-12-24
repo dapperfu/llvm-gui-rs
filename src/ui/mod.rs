@@ -5,7 +5,7 @@ mod source;
 mod tabs;
 
 use crate::debugger::{Debugger, State};
-use crate::settings::{AppConfig, PathMap};
+use crate::settings::{AppConfig, PathMap, Target};
 use eframe::egui::{self, Key, Modifiers, RichText};
 use std::path::PathBuf;
 pub use screenshot::ScreenshotPlan;
@@ -17,7 +17,9 @@ pub struct App {
     tab: Tab,
     tab_state: TabState,
     connect_dialog: Option<String>,
+    confirm_flash: bool,
     extra_args_text: String,
+    server_args_text: String,
     new_map: PathMap,
     seen_stop: u64,
     file_filter: String,
@@ -34,7 +36,9 @@ impl App {
             tab: Tab::Disassembly,
             tab_state: TabState::default(),
             connect_dialog: None,
+            confirm_flash: false,
             extra_args_text: String::new(),
+            server_args_text: String::new(),
             new_map: PathMap { from: String::new(), to: String::new() },
             seen_stop: 0,
             file_filter: String::new(),
@@ -49,6 +53,10 @@ impl App {
     fn open_folder(&mut self, folder: PathBuf) {
         self.dbg.open_folder(&folder);
         self.extra_args_text = self.dbg.settings.qemu_extra_args.join(" ");
+        self.server_args_text = self.dbg.settings.server_args.join(" ");
+        if self.dbg.settings.target == Target::Opensda {
+            self.dbg.refresh_probes();
+        }
         self.source = source::SourceView::default();
         let main_c = self.dbg.project.as_ref().and_then(|p| {
             p.sources.iter().find(|s| s.file_name().is_some_and(|n| n == "main.c")).cloned()
@@ -126,9 +134,14 @@ impl App {
                 });
             }
             ui.separator();
-            ui.separator();
             let can_run = matches!(st, State::Loaded | State::Exited);
-            if ui.add_enabled(can_run, egui::Button::new(RichText::new("▶ Run").strong())).on_hover_text("Fork QEMU halted and attach LLDB").clicked() {
+            self.target_controls(ui, can_run);
+            ui.separator();
+            let hover = match self.dbg.settings.target {
+                Target::Qemu => "Fork QEMU halted and attach LLDB",
+                Target::Opensda => "Start the OpenSDA GDB server and attach LLDB",
+            };
+            if ui.add_enabled(can_run, egui::Button::new(RichText::new("▶ Run").strong())).on_hover_text(hover).clicked() {
                 self.dbg.run();
             }
             let live = matches!(st, State::Running | State::Stopped | State::Connecting);
@@ -162,6 +175,80 @@ impl App {
         });
     }
 
+    /// Purpose: Target switch, and in OpenSDA mode the probe dropdown, its refresh button and Flash.
+    /// Reference: Req: SSS-080, plans/20261223_231351_opensda-flash-and-probe-target.md
+    /// Reference: Req: SSS-081, plans/20261223_231351_opensda-flash-and-probe-target.md
+    /// Reference: Req: SSS-085, plans/20261223_231351_opensda-flash-and-probe-target.md
+    fn target_controls(&mut self, ui: &mut egui::Ui, idle: bool) {
+        ui.add_enabled_ui(idle, |ui| {
+            let before = self.dbg.settings.target;
+            egui::ComboBox::from_id_salt("target")
+                .selected_text(match before { Target::Qemu => "QEMU", Target::Opensda => "OpenSDA" })
+                .show_ui(ui, |ui| {
+                    ui.selectable_value(&mut self.dbg.settings.target, Target::Qemu, "QEMU");
+                    ui.selectable_value(&mut self.dbg.settings.target, Target::Opensda, "OpenSDA");
+                });
+            if self.dbg.settings.target != before {
+                self.dbg.save_settings();
+                if self.dbg.settings.target == Target::Opensda {
+                    self.dbg.refresh_probes();
+                }
+            }
+        });
+        if self.dbg.settings.target != Target::Opensda {
+            return;
+        }
+        let chosen = self.dbg.settings.probe.clone();
+        let text = match &chosen {
+            Some(id) => self.dbg.probes.iter().find(|p| &p.id == id).map(|p| p.label.clone()).unwrap_or(format!("{id} (not connected)")),
+            None if self.dbg.probes.is_empty() => "No probe connected".into(),
+            None => "Choose a probe".into(),
+        };
+        ui.add_enabled_ui(idle, |ui| {
+            egui::ComboBox::from_id_salt("probe").selected_text(text).width(200.0).show_ui(ui, |ui| {
+                for p in self.dbg.probes.clone() {
+                    if ui.selectable_label(chosen.as_ref() == Some(&p.id), &p.label).clicked() {
+                        self.dbg.settings.probe = Some(p.id);
+                        self.dbg.save_settings();
+                    }
+                }
+            });
+            if ui.button("⟳").on_hover_text("Refresh the connected probes").clicked() {
+                self.dbg.refresh_probes();
+            }
+        });
+        let label = if self.dbg.flashing() { "Flashing…" } else { "Flash" };
+        if ui.add_enabled(self.dbg.can_flash(), egui::Button::new(label)).on_hover_text("Erase the flash and program the selected ELF").clicked() {
+            self.confirm_flash = true;
+        }
+    }
+
+    /// Purpose: Confirm the whole-module erase before every flash.
+    /// Reference: Req: SSS-084, plans/20261223_231351_opensda-flash-and-probe-target.md
+    fn flash_window(&mut self, ctx: &egui::Context) {
+        if !self.confirm_flash {
+            return;
+        }
+        let elf = self.dbg.elf().and_then(|e| e.file_name()).map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+        let probe = self.dbg.settings.probe.clone().unwrap_or_default();
+        let mut open = true;
+        let (mut go, mut cancel) = (false, false);
+        egui::Window::new("Flash the board").collapsible(false).resizable(false).open(&mut open).show(ctx, |ui| {
+            ui.label(format!("Erase the whole flash module of the {} on probe {probe} and program {elf}?", self.dbg.settings.device));
+            ui.label("Everything in flash is lost. The target is reset and left running.");
+            ui.horizontal(|ui| {
+                go = ui.button("Erase and flash").clicked();
+                cancel = ui.button("Cancel").clicked();
+            });
+        });
+        if go {
+            self.dbg.flash();
+        }
+        if go || cancel || !open {
+            self.confirm_flash = false;
+        }
+    }
+
     /// Purpose: File list and per-folder session settings.
     /// Reference: Req: SSS-003, plans/20261223_114633_periscope-egui-lldb-frontend.md
     /// Reference: Req: SSS-024, plans/20261223_114633_periscope-egui-lldb-frontend.md
@@ -184,6 +271,29 @@ impl App {
                 ui.label("Extra QEMU arguments");
                 if ui.text_edit_singleline(&mut self.extra_args_text).lost_focus() {
                     self.dbg.settings.qemu_extra_args = self.extra_args_text.split_whitespace().map(str::to_string).collect();
+                    self.dbg.save_settings();
+                }
+                /* Purpose: OpenSDA device, speed, server arguments and attach-only, saved per folder.
+                 * Reference: Req: SSS-050, plans/20261223_231351_opensda-flash-and-probe-target.md
+                 * Reference: Req: SSS-083, plans/20261223_231351_opensda-flash-and-probe-target.md */
+                ui.separator();
+                ui.label("OpenSDA");
+                let mut changed = false;
+                ui.horizontal(|ui| {
+                    ui.label("Device");
+                    changed |= ui.text_edit_singleline(&mut self.dbg.settings.device).lost_focus();
+                });
+                ui.horizontal(|ui| {
+                    ui.label("Speed kHz");
+                    changed |= ui.add(egui::DragValue::new(&mut self.dbg.settings.speed_khz).range(100..=30000)).changed();
+                });
+                ui.label("Extra server arguments");
+                if ui.text_edit_singleline(&mut self.server_args_text).lost_focus() {
+                    self.dbg.settings.server_args = self.server_args_text.split_whitespace().map(str::to_string).collect();
+                    changed = true;
+                }
+                changed |= ui.checkbox(&mut self.dbg.settings.attach_only, "Attach only (no reset)").changed();
+                if changed {
                     self.dbg.save_settings();
                 }
             });
@@ -344,6 +454,7 @@ impl eframe::App for App {
         });
         egui::CentralPanel::default().show(ctx, |ui| self.source.ui(ui, &mut self.dbg));
         self.connect_window(ctx);
+        self.flash_window(ctx);
 
         if self.dbg.busy() || self.shots.is_some() {
             ctx.request_repaint_after(std::time::Duration::from_millis(30));
