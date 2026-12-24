@@ -39,7 +39,7 @@ impl Tab {
             Tab::CallStack => "Call Stack",
             Tab::Breakpoints => "Breakpoints",
             Tab::Console => "LLDB Console",
-            Tab::Qemu => "QEMU",
+            Tab::Qemu => "Target",
             Tab::Map => "Map",
         }
     }

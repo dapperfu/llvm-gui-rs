@@ -32,6 +32,6 @@
 - [x] src/opensda.rs: probe parsing, server and flash command lines, child process
 - [x] settings.rs: target kind, probe, device, speed, server args, attach-only
 - [x] debugger.rs: target mode, probe list, run via opensda-server, flash job
-- [ ] ui: target switch, probe dropdown with refresh, Flash button with erase confirmation
+- [x] ui: target switch, probe dropdown with refresh, Flash button with erase confirmation
 - [ ] tests: probe-line parser and argument unit tests; hardware integration test
 - [ ] Docs, README
