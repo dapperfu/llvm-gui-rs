@@ -77,10 +77,34 @@ RELATIONS:
   VALUE: SSS-016
 
 [REQUIREMENT]
+UID: IRS-014
+TITLE: OpenSDA GDB server
+STATEMENT: >>>
+Probes shall be read from the lines of opensda-server -showhardware that start with -INTERFACE=OPENSDA, taking the -PORT value as the probe id and the text after the semicolon as its label, and skipping lines marked [DUPLICATE]. A board session shall run opensda-server -startserver -singlesession -interface=OPENSDA -port=PROBE -device=DEVICE -serverport=PORT -speed=KHZ, adding -attachonly when chosen and the extra server arguments, and attach with gdb-remote 127.0.0.1:PORT.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SSS-081
+- TYPE: Parent
+  VALUE: SSS-082
+- TYPE: Parent
+  VALUE: SSS-083
+
+[REQUIREMENT]
+UID: IRS-015
+TITLE: OpenSDA flash
+STATEMENT: >>>
+Flash shall run powerpc-unknown-eabi-llvm-objcopy -O ihex ELF HEX, then opensda flash HEX --verify -d DEVICE -p PORT --server-arg=-port=PROBE --server-arg=-speed=KHZ, and treat a non-zero exit status as failure.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SSS-084
+
+[REQUIREMENT]
 UID: IRS-020
 TITLE: Settings file format
 STATEMENT: >>>
-.periscope.toml shall be TOML with keys elf, gdb_port, remote, qemu_extra_args, breakpoints (array of file and line), path_maps (array of from and to) and watches (array of strings). Unknown keys shall be ignored.
+.periscope.toml shall be TOML with keys elf, gdb_port, remote, qemu_extra_args, breakpoints (array of file and line), path_maps (array of from and to), watches (array of strings), target ("qemu" or "opensda"), probe, device, speed_khz, server_args (array of strings) and attach_only. Unknown keys shall be ignored.
 <<<
 RELATIONS:
 - TYPE: Parent
