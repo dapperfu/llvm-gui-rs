@@ -290,7 +290,7 @@ TITLE: Settings
 UID: SSS-050
 TITLE: Settings file
 STATEMENT: >>>
-The software shall store per-folder settings in .periscope.toml in the build folder: ELF name, breakpoints, remote target, gdb port, extra QEMU arguments, path maps and watches.
+The software shall store per-folder settings in .periscope.toml in the build folder: ELF name, breakpoints, remote target, gdb port, extra QEMU arguments, path maps, watches, and the OpenSDA target choice, probe, device, speed, extra server arguments and attach-only option.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -330,6 +330,71 @@ A missing tool, a QEMU exit, a failed connect or an LLDB error line shall appear
 RELATIONS:
 - TYPE: Parent
   VALUE: SRS-013
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Hardware target
+
+[REQUIREMENT]
+UID: SSS-080
+TITLE: Target switch
+STATEMENT: >>>
+The toolbar shall offer a choice between the QEMU and OpenSDA targets, saved per folder. Run shall start the chosen target.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-015
+
+[REQUIREMENT]
+UID: SSS-081
+TITLE: Probe list
+STATEMENT: >>>
+In OpenSDA mode the toolbar shall show a dropdown of connected probes, read from opensda-server -showhardware, with each probe listed once, and a refresh button that reads the list again. When exactly one probe is connected and none is chosen, Periscope shall choose it.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-015
+
+[REQUIREMENT]
+UID: SSS-082
+TITLE: Run on the board
+STATEMENT: >>>
+Run in OpenSDA mode shall start opensda-server as a child for the chosen probe, device and speed, and attach LLDB to its gdb port, retrying until it listens. Stop session shall end the LLDB process and kill the server.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-015
+
+[REQUIREMENT]
+UID: SSS-083
+TITLE: Attach only
+STATEMENT: >>>
+An Attach only option, off by default and saved per folder, shall start the server without resetting the core, so LLDB joins the running firmware.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-015
+
+[REQUIREMENT]
+UID: SSS-084
+TITLE: Flash
+STATEMENT: >>>
+The Flash button shall ask the user to confirm that the whole flash module will be erased, then convert the selected ELF to Intel hex with llvm-objcopy and program it with opensda flash --verify through the chosen probe, leaving the target running. Its output shall appear in the Target tab and its result in the status bar.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-016
+
+[REQUIREMENT]
+UID: SSS-085
+TITLE: Flash needs a free probe
+STATEMENT: >>>
+Flash shall be disabled while a debug session or another flash is using the probe, and when no probe is chosen.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-016
 
 [[/SECTION]]
 
