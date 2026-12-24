@@ -33,5 +33,5 @@
 - [x] settings.rs: target kind, probe, device, speed, server args, attach-only
 - [x] debugger.rs: target mode, probe list, run via opensda-server, flash job
 - [x] ui: target switch, probe dropdown with refresh, Flash button with erase confirmation
-- [ ] tests: probe-line parser and argument unit tests; hardware integration test
+- [x] tests: probe-line parser and argument unit tests; hardware integration test
 - [x] Docs, README
