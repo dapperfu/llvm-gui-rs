@@ -99,3 +99,17 @@ TITLE: Attach to a running session
 STATEMENT: >>>
 Periscope shall attach LLDB over TCP to a gdb stub that is already running, at a host and port the user chooses from the menu bar, and shall default to localhost:1234.
 <<<
+
+[REQUIREMENT]
+UID: SRS-015
+TITLE: Debug on the board over OpenSDA
+STATEMENT: >>>
+Periscope shall list the OpenSDA probes connected to the host, let the user refresh and choose one, and debug the board behind it through the P&E GDB server with the same controls as a QEMU session.
+<<<
+
+[REQUIREMENT]
+UID: SRS-016
+TITLE: Flash the board
+STATEMENT: >>>
+Periscope shall program the selected ELF into the flash of the board behind the chosen OpenSDA probe when the user presses Flash and confirms the erase.
+<<<
