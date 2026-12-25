@@ -21,12 +21,21 @@ enum Phase {
 pub struct ScreenshotPlan {
     dir: PathBuf,
     breakpoint: (String, u32),
+    connect: Option<String>,
     phase: Phase,
 }
 
 impl ScreenshotPlan {
     pub fn new(dir: PathBuf, breakpoint: (String, u32)) -> Self {
-        Self { dir, breakpoint, phase: Phase::WaitLoaded }
+        Self { dir, breakpoint, connect: None, phase: Phase::WaitLoaded }
+    }
+
+    /// Purpose: Take screenshots against a gdb stub that is already running.
+    /// Rationale: `--connect` skips the Connect dialog and must not launch QEMU.
+    /// Reference: Req: SRS107, plans/20261224_225301_sil-tools-pytest-suite-gaps.md
+    pub fn with_connect(mut self, target: String) -> Self {
+        self.connect = Some(target);
+        self
     }
 
     fn shot_name(idx: usize) -> (String, Tab) {
@@ -64,7 +73,11 @@ impl ScreenshotPlan {
                     dbg.memory_expr = "$r1".into();
                     dbg.memory_len = 128;
                     src.open(&file, Some(self.breakpoint.1));
-                    dbg.run();
+                    if let Some(target) = self.connect.clone() {
+                        dbg.attach(&target);
+                    } else {
+                        dbg.run();
+                    }
                     self.phase = Phase::WaitAttach;
                 }
                 None

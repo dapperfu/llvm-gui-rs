@@ -27,7 +27,10 @@ pub struct App {
 }
 
 impl App {
-    pub fn new(folder: Option<PathBuf>, shots: Option<ScreenshotPlan>) -> Self {
+    /// Purpose: Open Periscope, optionally attaching to HOST:PORT without the Connect dialog.
+    /// Rationale: Pytest starts the gdb stub; the GUI must attach from the command line.
+    /// Reference: Req: SRS107, plans/20261224_225301_sil-tools-pytest-suite-gaps.md
+    pub fn new(folder: Option<PathBuf>, shots: Option<ScreenshotPlan>, connect: Option<String>) -> Self {
         let config = AppConfig::load();
         let folder = folder.or_else(|| config.last_folder.clone());
         let mut app = Self {
@@ -46,6 +49,11 @@ impl App {
         };
         if let Some(f) = folder.filter(|f| f.is_dir()) {
             app.open_folder(f);
+        }
+        if app.shots.is_none() {
+            if let Some(target) = connect {
+                app.dbg.attach(&target);
+            }
         }
         app
     }
