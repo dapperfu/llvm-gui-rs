@@ -51,3 +51,14 @@ tests/test_deb_name.sh         # package filename rules
 - `docs/index.html`: overview, usage, screenshots, requirements
 - `reqs/`: StrictDoc requirements (SRS, SSS, IRS, test plan); HTML in `reqs/html/`
 - `scripts/gen-reqs-html.sh` and `scripts/gen-screenshots.sh` regenerate both
+
+## Logos
+
+<p>
+  <a href="docs/logos/Periscope%20Debugger%20Icon-1.png"><img src="docs/logos/Periscope%20Debugger%20Icon-1.png" alt="Periscope Debugger Icon 1" width="160"></a>
+  <a href="docs/logos/Periscope%20LLDB%20Debugger%20Icon-2.png"><img src="docs/logos/Periscope%20LLDB%20Debugger%20Icon-2.png" alt="Periscope LLDB Debugger Icon 2" width="160"></a>
+  <a href="docs/logos/Periscope%20Debugger%20Icon-3.png"><img src="docs/logos/Periscope%20Debugger%20Icon-3.png" alt="Periscope Debugger Icon 3" width="160"></a>
+  <a href="docs/logos/Periscope%20Debugging%20Flowchart%20Icon-4.png"><img src="docs/logos/Periscope%20Debugging%20Flowchart%20Icon-4.png" alt="Periscope Debugging Flowchart Icon 4" width="160"></a>
+  <a href="docs/logos/Periscope%20LLDB%20Debugger%20Icon-5.png"><img src="docs/logos/Periscope%20LLDB%20Debugger%20Icon-5.png" alt="Periscope LLDB Debugger Icon 5" width="160"></a>
+  <a href="docs/logos/Periscope%20Debugger%20App%20Icon-6.png"><img src="docs/logos/Periscope%20Debugger%20App%20Icon-6.png" alt="Periscope Debugger App Icon 6" width="160"></a>
+</p>
