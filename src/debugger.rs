@@ -2,8 +2,8 @@
 //! No egui here, so the integration tests can drive it directly.
 
 use crate::disasm;
-use crate::lldb::parse::{self, Frame};
-use crate::lldb::session::{Event, ProcessEvent, Session};
+use crate::lldb::parse::Frame;
+use crate::lldb::session::{Event, ProcessEvent, Reply, Session};
 use crate::opensda::{self, BoardConfig, FlashEvent, Probe, Server};
 use crate::project::{self, Project};
 use crate::qemu::{self, Qemu, QemuConfig};
@@ -49,7 +49,6 @@ enum Kind {
     BpSet(PathBuf, u32),
     Connect,
     Backtrace,
-    Registers,
     Locals,
     Watch(usize),
     Memory,
@@ -136,11 +135,19 @@ impl Debugger {
     }
 
     fn send(&mut self, cmd: &str, kind: Kind) {
+        self.request(serde_json::json!({"op": "command", "cmd": cmd}), kind);
+    }
+
+    /// Purpose: Send one structured SB API request and wait for its worker result.
+    /// Rationale: Request ids replace command-echo framing, so a result is complete when the worker replies.
+    /// Reference: Req: IRS-002, plans/20261225_193609_board-hil-dual-servers.md
+    /// Reference: Req: SSS-020, plans/20261225_193609_board-hil-dual-servers.md
+    fn request(&mut self, body: serde_json::Value, kind: Kind) {
         let Some(s) = self.session.as_mut() else {
             self.status = "LLDB is not running".into();
             return;
         };
-        match s.send(cmd) {
+        match s.request(body) {
             Ok(id) => {
                 self.pending.insert(id, kind);
             }
@@ -217,8 +224,7 @@ impl Debugger {
             self.fail("no ELF file in this folder".into());
             return;
         };
-        let lldb = self.tool("powerpc-unknown-eabi-lldb");
-        match Session::spawn(&lldb) {
+        match Session::spawn(&self.config.toolchain) {
             Ok(s) => self.session = Some(s),
             Err(e) => {
                 self.state = State::NoProject;
@@ -226,10 +232,10 @@ impl Debugger {
                 return;
             }
         }
+        self.request(serde_json::json!({"op": "create_target", "elf": elf}), Kind::Load);
         for m in self.settings.path_maps.clone() {
-            self.send(&format!("settings append target.source-map \"{}\" \"{}\"", m.from, m.to), Kind::Quiet);
+            self.request(serde_json::json!({"op": "source_map", "from": m.from, "to": m.to}), Kind::Quiet);
         }
-        self.send(&format!("target create \"{}\"", elf.display()), Kind::Load);
         for bp in self.settings.breakpoints.clone() {
             self.send_bp_set(&bp.file, bp.line);
         }
@@ -237,8 +243,8 @@ impl Debugger {
     }
 
     fn send_bp_set(&mut self, file: &Path, line: u32) {
-        self.send(
-            &format!("breakpoint set -f \"{}\" -l {line}", file.display()),
+        self.request(
+            serde_json::json!({"op": "breakpoint_set", "file": file, "line": line}),
             Kind::BpSet(file.to_path_buf(), line),
         );
     }
@@ -254,7 +260,7 @@ impl Debugger {
         if self.has_breakpoint(file, line) {
             self.settings.breakpoints.retain(|b| !(b.file == file && b.line == line));
             if let Some(id) = self.bp_ids.remove(&(file.to_path_buf(), line)) {
-                self.send(&format!("breakpoint delete {id}"), Kind::Quiet);
+                self.request(serde_json::json!({"op": "breakpoint_delete", "id": id}), Kind::Quiet);
             }
         } else {
             self.settings.breakpoints.push(Breakpoint { file: file.to_path_buf(), line });
@@ -382,7 +388,7 @@ impl Debugger {
     fn try_connect(&mut self) {
         self.connect_retry_at = None;
         let target = self.connect_target.clone();
-        self.send(&format!("gdb-remote {target}"), Kind::Connect);
+        self.request(serde_json::json!({"op": "connect", "target": target}), Kind::Connect);
     }
 
     /// Purpose: Attach LLDB to a gdb stub that is already running, once, without retries.
@@ -420,8 +426,8 @@ impl Debugger {
     pub fn stop_session(&mut self) {
         if matches!(self.state, State::Running | State::Stopped | State::Connecting) {
             /* Rationale: Detach from the board, so the firmware keeps running and the single-session server exits on its own. */
-            let cmd = if self.attached || self.server.is_some() { "process detach" } else { "process kill" };
-            self.send(cmd, Kind::Quiet);
+            let op = if self.attached || self.server.is_some() { "detach" } else { "kill" };
+            self.request(serde_json::json!({"op": op}), Kind::Quiet);
         }
         self.attached = false;
         if self.qemu.take().is_some() {
@@ -445,7 +451,7 @@ impl Debugger {
     /// Reference: Req: SSS-021, plans/20261223_114633_periscope-egui-lldb-frontend.md
     pub fn continue_(&mut self) {
         match self.state {
-            State::Stopped => self.send("process continue", Kind::Quiet),
+            State::Stopped => self.request(serde_json::json!({"op": "continue"}), Kind::Quiet),
             State::Loaded | State::Exited => self.run(),
             _ => {}
         }
@@ -453,30 +459,30 @@ impl Debugger {
 
     pub fn interrupt(&mut self) {
         if self.state == State::Running {
-            self.send("process interrupt", Kind::Quiet);
+            self.request(serde_json::json!({"op": "interrupt"}), Kind::Quiet);
         }
     }
 
-    fn step(&mut self, cmd: &str) {
+    fn step(&mut self, kind: &str) {
         if self.state == State::Stopped {
-            self.send(cmd, Kind::Quiet);
+            self.request(serde_json::json!({"op": "step", "kind": kind}), Kind::Quiet);
         }
     }
 
     pub fn step_over(&mut self) {
-        self.step("thread step-over");
+        self.step("over");
     }
 
     pub fn step_into(&mut self) {
-        self.step("thread step-in");
+        self.step("into");
     }
 
     pub fn step_out(&mut self) {
-        self.step("thread step-out");
+        self.step("out");
     }
 
     pub fn step_instruction(&mut self) {
-        self.step("thread step-inst");
+        self.step("inst");
     }
 
     pub fn console_command(&mut self, cmd: &str) {
@@ -490,8 +496,8 @@ impl Debugger {
     pub fn select_frame(&mut self, index: usize) {
         if index < self.frames.len() && self.state == State::Stopped {
             self.selected_frame = index;
-            self.send(&format!("frame select {index}"), Kind::Quiet);
-            self.send("frame variable", Kind::Locals);
+            self.request(serde_json::json!({"op": "select_frame", "index": index}), Kind::Quiet);
+            self.request(serde_json::json!({"op": "snapshot"}), Kind::Locals);
             self.show_frame(index);
         }
     }
@@ -500,8 +506,10 @@ impl Debugger {
     /// Reference: Req: SSS-042, plans/20261223_114633_periscope-egui-lldb-frontend.md
     pub fn read_memory(&mut self) {
         if self.state == State::Stopped && !self.memory_expr.trim().is_empty() {
-            let cmd = format!("memory read --force -c {} -- {}", self.memory_len, self.memory_expr.trim());
-            self.send(&cmd, Kind::Memory);
+            self.request(
+                serde_json::json!({"op": "memory", "expr": self.memory_expr.trim(), "count": self.memory_len}),
+                Kind::Memory,
+            );
         }
     }
 
@@ -525,7 +533,7 @@ impl Debugger {
         self.watch_values = vec![String::new(); self.settings.watches.len()];
         if self.state == State::Stopped {
             for (i, w) in self.settings.watches.clone().iter().enumerate() {
-                self.send(&format!("expression -- {w}"), Kind::Watch(i));
+                self.request(serde_json::json!({"op": "evaluate", "expr": w}), Kind::Watch(i));
             }
         }
     }
@@ -535,9 +543,7 @@ impl Debugger {
     /// Reference: Req: SSS-041, plans/20261223_114633_periscope-egui-lldb-frontend.md
     /// Reference: Req: SSS-043, plans/20261223_114633_periscope-egui-lldb-frontend.md
     fn refresh(&mut self) {
-        self.send("thread backtrace", Kind::Backtrace);
-        self.send("register read", Kind::Registers);
-        self.send("frame variable", Kind::Locals);
+        self.request(serde_json::json!({"op": "snapshot"}), Kind::Backtrace);
         self.refresh_watches();
         self.read_memory();
     }
@@ -557,18 +563,20 @@ impl Debugger {
         self.stop_count += 1;
     }
 
-    fn on_output(&mut self, kind: Kind, cmd: &str, text: String) {
-        let errs = parse::errors(&text);
+    fn on_output(&mut self, kind: Kind, text: String, ok: bool, data: Reply) {
+        let err = data.error.clone().filter(|e| !e.is_empty()).unwrap_or_else(|| {
+            if ok { String::new() } else { text.clone() }
+        });
         let quiet_errors = matches!(kind, Kind::Watch(_) | Kind::Memory);
         match kind {
             Kind::Connect => {
                 let limit = if self.server.is_some() { BOARD_CONNECT_TIMEOUT } else { CONNECT_TIMEOUT };
                 let in_time = self.connect_started.is_some_and(|t| t.elapsed() < limit);
-                if !errs.is_empty() && self.state == State::Connecting {
+                if !ok && self.state == State::Connecting {
                     if in_time {
                         self.connect_retry_at = Some(Instant::now() + CONNECT_RETRY);
                     } else {
-                        let msg = format!("cannot attach to {}: {}", self.connect_target, errs.join(" "));
+                        let msg = format!("cannot attach to {}: {err}", self.connect_target);
                         self.stop_session();
                         self.fail(msg);
                     }
@@ -577,11 +585,11 @@ impl Debugger {
                 self.connect_started = None;
                 self.status = format!("Attached to {}", self.connect_target);
                 if self.attached {
-                    self.send("process continue", Kind::Quiet);
+                    self.request(serde_json::json!({"op": "continue"}), Kind::Quiet);
                 }
             }
             Kind::Load => {
-                if errs.is_empty() {
+                if ok {
                     self.state = State::Loaded;
                     self.status = "Loaded".into();
                 }
@@ -590,33 +598,49 @@ impl Debugger {
                 /* Purpose: Say when a breakpoint matches no code, instead of letting the target run past it.
                  * Rationale: The usual cause is a folder whose paths differ from the debug information; a path map fixes it.
                  * Reference: Req: SSS-060, plans/20261223_114633_periscope-egui-lldb-frontend.md */
-                if text.contains("no locations") {
+                if data.locations == Some(0) {
                     self.fail(format!(
                         "breakpoint {}:{line} matches no code; if the ELF was built in another folder, add a source path map",
                         file.display()
                     ));
                 }
-                if let Some(id) = parse::parse_breakpoint_id(&text) {
+                if let Some(id) = data.breakpoint {
                     self.bp_ids.insert((file, line), id);
                 }
             }
             Kind::Backtrace => {
-                self.frames = parse::parse_backtrace(&text);
+                self.frames = data.frames.iter().map(|f| f.to_frame()).collect();
                 self.selected_frame = 0;
+                if let Some(r) = data.registers.clone() {
+                    self.registers = r;
+                }
+                if let Some(l) = data.locals.clone() {
+                    self.locals = l;
+                }
                 self.show_frame(0);
             }
-            Kind::Registers => self.registers = text,
-            Kind::Locals => self.locals = text,
+            Kind::Locals => {
+                if let Some(l) = data.locals.clone() {
+                    self.locals = l;
+                } else {
+                    self.locals = text;
+                }
+            }
             Kind::Watch(i) => {
                 if let Some(v) = self.watch_values.get_mut(i) {
                     *v = text.trim().to_string();
                 }
             }
             Kind::Memory => self.memory = text,
-            Kind::Console | Kind::Quiet => {}
+            Kind::Console => {
+                for line in text.lines() {
+                    push_capped(&mut self.console, line.to_string());
+                }
+            }
+            Kind::Quiet => {}
         }
-        if !errs.is_empty() && !quiet_errors {
-            self.status = format!("{cmd}: {}", errs.join(" "));
+        if !ok && !quiet_errors && !err.is_empty() {
+            self.status = err;
         }
     }
 
@@ -633,10 +657,14 @@ impl Debugger {
         }
         for ev in events {
             match ev {
-                Event::Line(l) => push_capped(&mut self.console, l),
-                Event::Output { id, cmd, text } => {
+                Event::Line(l) => {
+                    if !l.starts_with('{') {
+                        push_capped(&mut self.console, l);
+                    }
+                }
+                Event::Output { id, text, ok, data, .. } => {
                     let kind = self.pending.remove(&id).unwrap_or(Kind::Quiet);
-                    self.on_output(kind, &cmd, text);
+                    self.on_output(kind, text, ok, data);
                 }
                 Event::Process(ProcessEvent::Resuming) => {
                     self.state = State::Running;
