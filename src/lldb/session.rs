@@ -151,10 +151,23 @@ impl Session {
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
+        if let Some(old) = std::env::var_os("LD_LIBRARY_PATH") {
+            let mut joined = lib_path.clone().into_os_string();
+            joined.push(":");
+            joined.push(old);
+            cmd.env("LD_LIBRARY_PATH", joined);
+        }
         let mut child = cmd.spawn()?;
         let stdin = child.stdin.take().expect("piped stdin");
         let stdout = child.stdout.take().expect("piped stdout");
+        let stderr = child.stderr.take().expect("piped stderr");
         let (tx, events) = mpsc::channel();
+        let err_tx = tx.clone();
+        thread::Builder::new().name("lldb-stderr".into()).spawn(move || {
+            for line in BufReader::new(stderr).lines().map_while(Result::ok) {
+                let _ = err_tx.send(Event::Line(line));
+            }
+        })?;
         thread::Builder::new().name("lldb-reader".into()).spawn(move || reader(stdout, tx))?;
         Ok(Self { stdin, child, next_id: 1, events, worker_path })
     }
