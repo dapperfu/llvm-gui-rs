@@ -283,7 +283,7 @@ impl App {
                 }
                 /* Purpose: OpenSDA device, speed, server arguments and attach-only, saved per folder.
                  * Reference: Req: SSS-050, plans/20261223_231351_opensda-flash-and-probe-target.md
-                 * Reference: Req: SSS-083, plans/20261223_231351_opensda-flash-and-probe-target.md */
+                 * Reference: Req: SSS-083, plans/20261225_193609_board-hil-dual-servers.md */
                 ui.separator();
                 ui.label("OpenSDA");
                 let mut changed = false;
@@ -300,7 +300,7 @@ impl App {
                     self.dbg.settings.server_args = self.server_args_text.split_whitespace().map(str::to_string).collect();
                     changed = true;
                 }
-                changed |= ui.checkbox(&mut self.dbg.settings.attach_only, "Attach only (no reset)").changed();
+                changed |= ui.checkbox(&mut self.dbg.settings.attach_only, "Attach only (-attachonly)").changed();
                 if changed {
                     self.dbg.save_settings();
                 }
