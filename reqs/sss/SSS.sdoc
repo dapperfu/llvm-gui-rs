@@ -370,7 +370,7 @@ RELATIONS:
 UID: SSS-083
 TITLE: Attach only
 STATEMENT: >>>
-An Attach only option, off by default and saved per folder, shall start the server without resetting the core, so LLDB joins the running firmware.
+An Attach only option, off by default and saved per folder, shall pass -attachonly to opensda-server. On the DEVKIT-MPC5744P that server still resets the core and runs the reset script, matching the OEM P&E GDB server, so LLDB stops at _start.
 <<<
 RELATIONS:
 - TYPE: Parent
