@@ -1,21 +1,15 @@
-//! Mechanism only: run the LLDB command line on pipes and split its output
-//! into per-command results and asynchronous process events. What to send and
-//! how to read the results is the debugger's policy.
+//! Mechanism only: run the LLDB SB API worker and split its JSON lines into
+//! per-request results and asynchronous process events.
 
-use std::collections::VecDeque;
+use crate::lldb::parse::Frame;
+use serde::Deserialize;
 use std::io::{BufRead, BufReader, Write};
-use std::os::unix::process::CommandExt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc::{self, Receiver, Sender};
-use std::sync::{Arc, Mutex};
 use std::thread;
 
-const SYNC: &str = "# PERISCOPE-SYNC ";
-const ECHO: &str = "(lldb) ";
-
-/// Frame format that prints full source paths, so frames can be opened.
-pub const FRAME_FORMAT: &str = "frame #${frame.index}: ${frame.pc}{ ${module.file.basename}{`${function.name}}}{ at ${line.file.fullpath}:${line.number}}\\n";
+const WORKER: &str = include_str!("worker.py");
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ProcessEvent {
@@ -26,141 +20,167 @@ pub enum ProcessEvent {
 
 #[derive(Debug, Clone)]
 pub enum Event {
-    /// Output of one command, complete.
-    Output { id: u64, cmd: String, text: String },
+    /// Result of one request, complete.
+    Output { id: u64, cmd: String, text: String, ok: bool, data: Reply },
     /// Asynchronous change of the target's state.
     Process(ProcessEvent),
-    /// Every line LLDB printed, for the console.
+    /// Every line the worker printed, for the console.
     Line(String),
-    /// LLDB itself ended.
+    /// The worker itself ended.
     Ended(String),
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct Reply {
+    #[serde(default)]
+    pub ok: bool,
+    #[serde(default)]
+    pub error: Option<String>,
+    #[serde(default)]
+    pub text: Option<String>,
+    #[serde(default)]
+    #[serde(rename = "breakpoint")]
+    pub breakpoint: Option<u32>,
+    #[serde(default)]
+    pub locations: Option<u32>,
+    #[serde(default)]
+    pub frames: Vec<FrameDto>,
+    #[serde(default)]
+    pub registers: Option<String>,
+    #[serde(default)]
+    pub locals: Option<String>,
+    #[serde(default)]
+    pub event: Option<String>,
+    #[serde(default)]
+    pub why: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct FrameDto {
+    pub index: u32,
+    pub pc: u64,
+    pub function: String,
+    pub file: Option<String>,
+    pub line: Option<u32>,
+}
+
+impl FrameDto {
+    pub fn to_frame(&self) -> Frame {
+        Frame {
+            index: self.index,
+            pc: self.pc,
+            function: self.function.clone(),
+            file: self.file.clone(),
+            line: self.line,
+        }
+    }
 }
 
 pub struct Session {
     stdin: ChildStdin,
     child: Child,
     next_id: u64,
-    pending: Arc<Mutex<VecDeque<(u64, String)>>>,
     pub events: Receiver<Event>,
+    worker_path: PathBuf,
 }
 
-/// Purpose: Recognise LLDB's asynchronous process state lines.
-/// Reference: Req: IRS-003, plans/20261223_114633_periscope-egui-lldb-frontend.md
-pub fn process_event(line: &str) -> Option<ProcessEvent> {
-    let rest = line.strip_prefix("Process ")?;
-    let (pid, what) = rest.split_once(' ')?;
-    if !pid.chars().all(|c| c.is_ascii_digit()) {
-        return None;
-    }
-    if what.starts_with("resuming") {
-        Some(ProcessEvent::Resuming)
-    } else if what.starts_with("stopped") {
-        Some(ProcessEvent::Stopped)
-    } else if what.starts_with("exited") || what.starts_with("detached") {
-        Some(ProcessEvent::Exited(what.to_string()))
-    } else {
-        None
-    }
+fn python_paths(toolchain: &Path) -> (PathBuf, PathBuf) {
+    (
+        toolchain.join("lib/llvm/local/lib/python3.12/dist-packages"),
+        toolchain.join("lib/llvm/lib"),
+    )
 }
 
-/// Purpose: Split the joined output stream into command results and events.
-/// Rationale: LLDB echoes every line it reads as "(lldb) LINE", so the echo of our sync comment closes the previous command; this needs no prompt detection and no timing.
-/// Assumptions: Commands are answered in the order they were written.
-/// Reference: Req: SSS-020, plans/20261223_114633_periscope-egui-lldb-frontend.md
-/// Reference: Req: IRS-002, plans/20261223_114633_periscope-egui-lldb-frontend.md
-fn reader(
-    out: impl std::io::Read,
-    tx: Sender<Event>,
-    pending: Arc<Mutex<VecDeque<(u64, String)>>>,
-) {
-    let mut text = String::new();
+/// Purpose: Read worker JSON lines and turn them into request results or process events.
+/// Reference: Req: IRS-002, plans/20261225_193609_board-hil-dual-servers.md
+/// Reference: Req: IRS-003, plans/20261225_193609_board-hil-dual-servers.md
+fn reader(out: impl std::io::Read, tx: Sender<Event>) {
     for line in BufReader::new(out).lines() {
         let Ok(line) = line else { break };
-        if let Some(echo) = line.strip_prefix(ECHO) {
-            if let Some(id) = echo.strip_prefix(SYNC).and_then(|n| n.trim().parse::<u64>().ok()) {
-                let cmd = {
-                    let mut q = pending.lock().unwrap();
-                    while q.front().is_some_and(|(i, _)| *i < id) {
-                        q.pop_front();
-                    }
-                    q.pop_front().map(|(_, c)| c).unwrap_or_default()
-                };
-                let _ = tx.send(Event::Output { id, cmd, text: std::mem::take(&mut text) });
-                continue;
+        let _ = tx.send(Event::Line(line.clone()));
+        let Ok(reply) = serde_json::from_str::<Reply>(&line) else { continue };
+        if let Some(ev) = reply.event.as_deref() {
+            match ev {
+                "running" => {
+                    let _ = tx.send(Event::Process(ProcessEvent::Resuming));
+                }
+                "stopped" => {
+                    let _ = tx.send(Event::Process(ProcessEvent::Stopped));
+                }
+                "exited" => {
+                    let _ = tx.send(Event::Process(ProcessEvent::Exited(reply.why.clone().unwrap_or_else(|| "exited".into()))));
+                }
+                _ => {}
             }
-            text.clear();
-            let _ = tx.send(Event::Line(line.clone()));
             continue;
         }
-        if let Some(ev) = process_event(&line) {
-            let _ = tx.send(Event::Process(ev));
+        if let Ok(v) = serde_json::from_str::<serde_json::Value>(&line) {
+            if let Some(id) = v.get("id").and_then(|n| n.as_u64()) {
+                let text = reply
+                    .text
+                    .clone()
+                    .or_else(|| reply.error.clone())
+                    .unwrap_or_else(|| line.clone());
+                let _ = tx.send(Event::Output {
+                    id,
+                    cmd: String::new(),
+                    text,
+                    ok: reply.ok,
+                    data: reply,
+                });
+            }
         }
-        text.push_str(&line);
-        text.push('\n');
-        let _ = tx.send(Event::Line(line));
     }
-    let _ = tx.send(Event::Ended("LLDB exited".into()));
+    let _ = tx.send(Event::Ended("LLDB worker exited".into()));
 }
 
 impl Session {
-    /// Purpose: Start LLDB with one joined output pipe and the start-up settings.
-    /// Rationale: Joining stdout and stderr keeps error lines in order with the command that caused them.
-    /// Reference: Req: IRS-001, plans/20261223_114633_periscope-egui-lldb-frontend.md
-    /// Reference: Req: IRS-004, plans/20261223_114633_periscope-egui-lldb-frontend.md
-    /// Reference: Req: SSS-022, plans/20261223_114633_periscope-egui-lldb-frontend.md
-    pub fn spawn(lldb: &Path) -> std::io::Result<Self> {
-        let (read, write) = std::io::pipe()?;
-        let mut cmd = Command::new(lldb);
-        /* Purpose: Kill LLDB when Periscope dies without running destructors.
-         * Reference: Req: SSS-014, plans/20261223_114633_periscope-egui-lldb-frontend.md */
-        unsafe {
-            cmd.pre_exec(|| {
-                libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL);
-                Ok(())
-            });
-        }
-        let mut child = cmd
-            .arg("--no-use-colors")
+    /// Purpose: Start the SB API worker with the toolchain Python bindings.
+    /// Reference: Req: IRS-001, plans/20261225_193609_board-hil-dual-servers.md
+    /// Reference: Req: SSS-022, plans/20261225_193609_board-hil-dual-servers.md
+    pub fn spawn(toolchain: &Path) -> std::io::Result<Self> {
+        let dir = std::env::temp_dir().join(format!("periscope-lldb-{}", std::process::id()));
+        std::fs::create_dir_all(&dir)?;
+        let worker_path = dir.join("worker.py");
+        std::fs::write(&worker_path, WORKER)?;
+        let (py_path, lib_path) = python_paths(toolchain);
+        let mut cmd = Command::new("python3");
+        cmd.arg(&worker_path)
+            .env("PYTHONPATH", &py_path)
+            .env("LD_LIBRARY_PATH", &lib_path)
             .stdin(Stdio::piped())
-            .stdout(write.try_clone()?)
-            .stderr(write)
-            .spawn()
-            .map_err(|e| std::io::Error::new(e.kind(), format!("{}: {e}", lldb.display())))?;
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        let mut child = cmd.spawn()?;
         let stdin = child.stdin.take().expect("piped stdin");
+        let stdout = child.stdout.take().expect("piped stdout");
         let (tx, events) = mpsc::channel();
-        let pending = Arc::new(Mutex::new(VecDeque::new()));
-        let p = pending.clone();
-        thread::Builder::new().name("lldb-reader".into()).spawn(move || reader(read, tx, p))?;
-        let mut s = Self { stdin, child, next_id: 1, pending, events };
-        for cmd in [
-            "settings set use-color false".to_string(),
-            "settings set stop-line-count-before 0".to_string(),
-            "settings set stop-line-count-after 0".to_string(),
-            "settings set stop-disassembly-display never".to_string(),
-            format!("settings set frame-format \"{FRAME_FORMAT}\""),
-        ] {
-            s.send(&cmd)?;
-        }
-        Ok(s)
+        thread::Builder::new().name("lldb-reader".into()).spawn(move || reader(stdout, tx))?;
+        Ok(Self { stdin, child, next_id: 1, events, worker_path })
     }
 
-    /// Send one command; its result arrives as Event::Output with the returned id.
-    pub fn send(&mut self, cmd: &str) -> std::io::Result<u64> {
+    /// Send one structured request; its result arrives as Event::Output with the returned id.
+    pub fn request(&mut self, body: serde_json::Value) -> std::io::Result<u64> {
         let id = self.next_id;
         self.next_id += 1;
-        let cmd = cmd.replace('\n', " ");
-        self.pending.lock().unwrap().push_back((id, cmd.clone()));
-        write!(self.stdin, "{cmd}\n{SYNC}{id}\n")?;
+        let mut obj = body;
+        obj["id"] = serde_json::json!(id);
+        writeln!(self.stdin, "{obj}")?;
         self.stdin.flush()?;
         Ok(id)
+    }
+
+    pub fn send(&mut self, cmd: &str) -> std::io::Result<u64> {
+        self.request(serde_json::json!({"op": "command", "cmd": cmd}))
     }
 }
 
 impl Drop for Session {
     fn drop(&mut self) {
-        let _ = writeln!(self.stdin, "quit");
+        let _ = self.request(serde_json::json!({"op": "quit"}));
         let _ = self.child.kill();
         let _ = self.child.wait();
+        let _ = std::fs::remove_file(&self.worker_path);
     }
 }
 
@@ -168,33 +188,27 @@ impl Drop for Session {
 mod tests {
     use super::*;
 
+    /// Purpose: Verify the SB API worker can start and create a target from the example ELF.
+    /// Reference: Req: TP-003, plans/20261225_193609_board-hil-dual-servers.md
     #[test]
-    fn process_events() {
-        assert_eq!(process_event("Process 1 stopped"), Some(ProcessEvent::Stopped));
-        assert_eq!(process_event("Process 1 resuming"), Some(ProcessEvent::Resuming));
-        assert!(matches!(process_event("Process 1 exited with status = 0"), Some(ProcessEvent::Exited(_))));
-        assert_eq!(process_event("Processing x"), None);
-    }
-
-    /// Purpose: Verify command framing on recorded LLDB output.
-    /// Reference: Req: TP-003, plans/20261223_114633_periscope-egui-lldb-frontend.md
-    #[test]
-    fn framing() {
-        let raw = "(lldb) continue\nProcess 1 resuming\n(lldb) # PERISCOPE-SYNC 1\nProcess 1 stopped\n(lldb) bt\nframe #0: 0x1\n(lldb) # PERISCOPE-SYNC 2\n";
-        let (tx, rx) = mpsc::channel();
-        let pending = Arc::new(Mutex::new(VecDeque::from([(1, "continue".into()), (2, "bt".into())])));
-        reader(raw.as_bytes(), tx, pending);
-        let ev: Vec<Event> = rx.try_iter().collect();
-        let outs: Vec<(u64, String, String)> = ev
-            .iter()
-            .filter_map(|e| match e {
-                Event::Output { id, cmd, text } => Some((*id, cmd.clone(), text.clone())),
-                _ => None,
-            })
-            .collect();
-        assert_eq!(outs[0], (1, "continue".into(), "Process 1 resuming\n".into()));
-        assert_eq!(outs[1], (2, "bt".into(), "frame #0: 0x1\n".into()));
-        let procs = ev.iter().filter(|e| matches!(e, Event::Process(_))).count();
-        assert_eq!(procs, 2);
+    fn worker_creates_target() {
+        let elf = Path::new("/projects/DEVKIT-MPC5744P-Examples/examples/basics/Hello_World_FreeRTOS/Hello_World_FreeRTOS.elf");
+        if !elf.exists() {
+            return;
+        }
+        let mut s = Session::spawn(Path::new("/opt/e200-toolchain")).expect("spawn worker");
+        let id = s
+            .request(serde_json::json!({"op": "create_target", "elf": elf}))
+            .expect("create_target");
+        let start = std::time::Instant::now();
+        loop {
+            if let Ok(Event::Output { id: got, ok, data, .. }) = s.events.recv_timeout(std::time::Duration::from_secs(5)) {
+                if got == id {
+                    assert!(ok, "create_target failed: {:?}", data.error);
+                    break;
+                }
+            }
+            assert!(start.elapsed() < std::time::Duration::from_secs(5), "timed out waiting for create_target");
+        }
     }
 }
