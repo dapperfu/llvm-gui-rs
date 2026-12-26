@@ -32,11 +32,13 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: TP-003
-TITLE: LLDB output parsers
+TITLE: LLDB SB API session
 STATEMENT: >>>
-Unit tests: recorded LLDB output for a stop, a backtrace, a breakpoint set and an error line parses to the expected location, frames, breakpoint id and error.
+Unit tests: the worker starts, creates a target from an ELF, and a QEMU integration session reads frames, registers and breakpoint hits from structured SB API results rather than CLI text parsers.
 <<<
 RELATIONS:
+- TYPE: Parent
+  VALUE: SSS-020
 - TYPE: Parent
   VALUE: SSS-023
 - TYPE: Parent
