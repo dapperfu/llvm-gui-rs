@@ -17,6 +17,31 @@
 <main>
   <h1>Screenshots</h1>
   <p class="lede">Hello_World_FreeRTOS in QEMU, stopped at a breakpoint on <code>main.c:160</code>. Periscope captured these itself with <code>scripts/gen-screenshots.sh</code>.</p>
+
+  <h2>Stepping through functions</h2>
+  <p>These captures show Periscope in use: loaded, stopped at a breakpoint, then stepping into, over, and out of functions. The same sequence on the DEVKIT uses HelloWorld2_coder over OpenSDA.</p>
+  <figure>
+    <video src="images/stepping.mp4" controls muted playsinline width="100%"></video>
+    <figcaption>Nine seconds of stepping in QEMU: breakpoint at <code>main.c:160</code>, step into <code>system160mhz</code> and <code>PLL_160MHz</code>, then step out and by instruction.</figcaption>
+  </figure>
+  <div class="gallery">
+    <figure><a href="images/qemu-loaded.png"><img src="images/qemu-loaded.png" alt="Periscope loaded on Hello_World_FreeRTOS"></a><figcaption>Loaded, before Run</figcaption></figure>
+    <figure><a href="images/qemu-breakpoint.png"><img src="images/qemu-breakpoint.png" alt="Stopped at main.c:160"></a><figcaption>Stopped at the <code>main.c:160</code> breakpoint</figcaption></figure>
+    <figure><a href="images/qemu-step-into.png"><img src="images/qemu-step-into.png" alt="Stepped into system160mhz"></a><figcaption>Step into <code>system160mhz</code></figcaption></figure>
+    <figure><a href="images/qemu-step-over.png"><img src="images/qemu-step-over.png" alt="Stepped over a line in system160mhz"></a><figcaption>Step over inside <code>system160mhz</code></figcaption></figure>
+    <figure><a href="images/qemu-step-out.png"><img src="images/qemu-step-out.png" alt="Stepped out to main.c"></a><figcaption>Step out back to <code>main</code></figcaption></figure>
+    <figure><a href="images/qemu-step-into-led.png"><img src="images/qemu-step-into-led.png" alt="Stepped into led_init"></a><figcaption>Step into <code>led_init</code></figcaption></figure>
+    <figure><a href="images/qemu-callstack.png"><img src="images/qemu-callstack.png" alt="Call stack in led_init"></a><figcaption>Call stack in <code>led_init</code></figcaption></figure>
+    <figure><a href="images/qemu-locals.png"><img src="images/qemu-locals.png" alt="Locals and xTickCount watch"></a><figcaption>Locals and the <code>xTickCount</code> watch</figcaption></figure>
+    <figure><a href="images/qemu-registers.png"><img src="images/qemu-registers.png" alt="Registers after stepping"></a><figcaption>Registers after stepping</figcaption></figure>
+    <figure><a href="images/board-loaded.png"><img src="images/board-loaded.png" alt="HelloWorld2 loaded with OpenSDA"></a><figcaption>HelloWorld2_coder loaded, OpenSDA probe selected</figcaption></figure>
+    <figure><a href="images/board-reset.png"><img src="images/board-reset.png" alt="Stopped at reset on the DEVKIT"></a><figcaption>DEVKIT stopped at <code>_start</code></figcaption></figure>
+    <figure><a href="images/board-breakpoint.png"><img src="images/board-breakpoint.png" alt="Stopped at HelloWorld2_coder.c:229"></a><figcaption>DEVKIT breakpoint at <code>HelloWorld2_coder.c:229</code></figcaption></figure>
+    <figure><a href="images/board-step-into.png"><img src="images/board-step-into.png" alt="Stepped into dk_blk_rgb_led_step"></a><figcaption>Step into <code>dk_blk_rgb_led_step</code></figcaption></figure>
+    <figure><a href="images/board-watches.png"><img src="images/board-watches.png" alt="HelloWorld2 locals and A2L watches"></a><figcaption>Locals and A2L watches on the board</figcaption></figure>
+  </div>
+
+  <h2>Tabs at the breakpoint</h2>
   <div class="gallery">
     <figure><a href="screenshots/disassembly.png"><img src="screenshots/disassembly.png" alt="Disassembly tab"></a><figcaption>Disassembly: VLE from llvm-objdump, with the PC highlighted</figcaption></figure>
     <figure><a href="screenshots/registers.png"><img src="screenshots/registers.png" alt="Registers tab"></a><figcaption>Registers</figcaption></figure>
