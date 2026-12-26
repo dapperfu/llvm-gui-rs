@@ -117,7 +117,7 @@ class Worker:
             bp = self.target.BreakpointCreateByLocation(req["file"], int(req["line"]))
             return {
                 "ok": True,
-                "id": bp.GetID(),
+                "breakpoint": bp.GetID(),
                 "locations": bp.GetNumLocations(),
             }
         if op == "breakpoint_delete":
