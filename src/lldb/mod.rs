@@ -1,4 +1,4 @@
-//! The LLDB command-line engine: the pipe session and the output parsers.
+//! The LLDB SB API engine: the Python worker session and the frame type.
 
 pub mod parse;
 pub mod session;
