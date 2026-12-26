@@ -14,6 +14,34 @@ const OEM: &str = "/opt/S32PA/eclipse/plugins/com.pemicro.debug.gdbjtag.ppc_2.0.
 
 static SERIAL: Mutex<()> = Mutex::new(());
 
+/// Purpose: Put the example folder's .periscope.toml back after a HIL run.
+/// Rationale: The tests rewrite watches and breakpoints in that folder, which is outside this repository.
+struct RestoreSettings {
+    path: PathBuf,
+    original: Option<Vec<u8>>,
+}
+
+impl RestoreSettings {
+    fn capture() -> Self {
+        let path = PathBuf::from(BUILD).join(".periscope.toml");
+        let original = std::fs::read(&path).ok();
+        Self { path, original }
+    }
+}
+
+impl Drop for RestoreSettings {
+    fn drop(&mut self) {
+        match &self.original {
+            Some(bytes) => {
+                let _ = std::fs::write(&self.path, bytes);
+            }
+            None => {
+                let _ = std::fs::remove_file(&self.path);
+            }
+        }
+    }
+}
+
 fn wait(d: &mut Debugger, what: &str, cond: impl Fn(&Debugger) -> bool) {
     let start = Instant::now();
     while !cond(d) {
@@ -119,9 +147,12 @@ fn step_and_watch(d: &mut Debugger) {
     assert!(hb.contains('1') || hb.contains("01"), "heartbeat after continue: {hb:?} watches {:?}", d.watch_values);
 }
 
+/// Purpose: Flash HelloWorld2_coder, step through Periscope on opensda-server, and check A2L watches.
+/// Reference: Req: TP-014, plans/20261225_193609_board-hil-dual-servers.md
 #[test]
 fn periscope_opensda_flash_step_and_a2l() {
     let _g = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    let _restore = RestoreSettings::capture();
     let Some(cfg) = skip_without_board() else { return };
     let mut d = open_board(cfg);
     assert!(d.can_flash());
@@ -135,6 +166,8 @@ fn periscope_opensda_flash_step_and_a2l() {
     step_and_watch(&mut d);
     d.stop_session();
     assert_eq!(d.state, State::Loaded);
+    let probes = periscope::opensda::list_probes(&d.tool(periscope::opensda::SERVER)).unwrap();
+    assert!(!probes.is_empty(), "probe missing after OpenSDA session");
 }
 
 struct OemServer(Child);
@@ -146,9 +179,12 @@ impl Drop for OemServer {
     }
 }
 
+/// Purpose: Repeat the HelloWorld2 breakpoint, step and A2L checks through the OEM P&E server and Session Connect.
+/// Reference: Req: TP-014, plans/20261225_193609_board-hil-dual-servers.md
 #[test]
 fn periscope_oem_connect_step_and_a2l() {
     let _g = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    let _restore = RestoreSettings::capture();
     let Some(cfg) = skip_without_board() else { return };
     if !Path::new(OEM).exists() {
         eprintln!("skipped: OEM P&E server missing");
@@ -178,6 +214,7 @@ fn periscope_oem_connect_step_and_a2l() {
     }
     assert!(gdb_port_listening(7224), "OEM P&E server did not listen on 7224");
 
+    let server = cfg.tool(periscope::opensda::SERVER);
     let mut d = open_board(cfg);
     d.attach("localhost:7224");
     wait(&mut d, "running after attach", |d| d.state == State::Running || d.state == State::Stopped);
@@ -188,4 +225,11 @@ fn periscope_oem_connect_step_and_a2l() {
     step_and_watch(&mut d);
     d.stop_session();
     assert_eq!(d.state, State::Loaded);
+    drop(_oem);
+    let start = Instant::now();
+    while start.elapsed() < Duration::from_secs(5) && gdb_port_listening(7224) {
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    let probes = periscope::opensda::list_probes(&server).unwrap();
+    assert!(!probes.is_empty(), "probe missing after OEM session");
 }
