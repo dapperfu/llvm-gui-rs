@@ -3,7 +3,7 @@ TITLE: Periscope Test Plan
 
 [TEXT]
 STATEMENT: >>>
-How each software requirement is verified. Unit tests run with cargo test. Integration tests run the real LLDB and QEMU against the Hello_World_FreeRTOS example and are skipped when the toolchain or example is missing. Packaging tests run tests/test_deb_name.sh.
+How each software requirement is verified. Unit tests run with cargo test. Integration tests run the real LLDB and QEMU against the Hello_World_FreeRTOS example and are skipped when the toolchain or example is missing. Board tests use the DEVKIT-MPC5744P when a probe is connected. Packaging tests run tests/test_deb_name.sh.
 <<<
 
 [REQUIREMENT]
@@ -141,6 +141,26 @@ RELATIONS:
   VALUE: SSS-084
 - TYPE: Parent
   VALUE: SSS-085
+
+[REQUIREMENT]
+UID: TP-014
+TITLE: HelloWorld2 flash, step and A2L
+STATEMENT: >>>
+Integration test, skipped when no probe, toolchain or HelloWorld2_coder build is present: flash the HelloWorld2_coder ELF with verify, run through opensda-server, stop at _start, hit HelloWorld2_coder.c line 229, step in, out, over and by instruction, and check A2L watches and memory. A second test starts the OEM P&E server and repeats the breakpoint, step and A2L checks after Session Connect. The existing TP-013 test still does not flash.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SSS-016
+- TYPE: Parent
+  VALUE: SSS-030
+- TYPE: Parent
+  VALUE: SSS-042
+- TYPE: Parent
+  VALUE: SSS-043
+- TYPE: Parent
+  VALUE: SSS-082
+- TYPE: Parent
+  VALUE: SSS-084
 
 [REQUIREMENT]
 UID: TP-020
