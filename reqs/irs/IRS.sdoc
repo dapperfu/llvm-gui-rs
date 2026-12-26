@@ -3,14 +3,14 @@ TITLE: Periscope Interface Requirements
 
 [TEXT]
 STATEMENT: >>>
-External interfaces of Periscope: the LLDB command line, QEMU, the settings file and the llvm-objdump disassembler.
+External interfaces of Periscope: the LLDB SB API, QEMU, the settings file and the llvm-objdump disassembler.
 <<<
 
 [REQUIREMENT]
 UID: IRS-001
-TITLE: LLDB executable
+TITLE: LLDB SB API
 STATEMENT: >>>
-Periscope shall run TOOLCHAIN/bin/powerpc-unknown-eabi-lldb in its asynchronous pipe mode with standard input, and standard output and standard error joined into one pipe. TOOLCHAIN defaults to /opt/e200-toolchain and is configurable.
+Periscope shall drive LLDB through the SB API of TOOLCHAIN, using TOOLCHAIN/lib/llvm/lib/liblldb.so and the Python bindings under TOOLCHAIN/lib/llvm/local/lib/python3.12/dist-packages. TOOLCHAIN defaults to /opt/e200-toolchain and is configurable. The LLDB Console may still run HandleCommand for typed commands.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -18,9 +18,9 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: IRS-002
-TITLE: LLDB command echo
+TITLE: Structured LLDB requests
 STATEMENT: >>>
-Periscope relies on LLDB echoing each line read from a pipe as "(lldb) LINE", including comment lines that start with #.
+Periscope shall send structured SB API requests to a worker and receive structured results. It shall not parse the LLDB command-line echo to decide when a request has finished.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -28,9 +28,9 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: IRS-003
-TITLE: LLDB stop report
+TITLE: LLDB process events and frames
 STATEMENT: >>>
-Periscope relies on LLDB printing "Process N resuming", "Process N stopped" and "Process N exited" asynchronously, and on thread backtrace printing frames of the form "frame #K: 0xADDR MODULE`FUNCTION[(ARGS)][ + OFFSET][ at FILE:LINE[:COLUMN]]".
+Periscope shall take running, stopped and exited from SBProcess events. After a stop it shall read each frame's index, PC, function, file and line from SBFrame.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -38,9 +38,9 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: IRS-004
-TITLE: LLDB settings at start
+TITLE: LLDB async start
 STATEMENT: >>>
-Periscope shall send settings set use-color false, stop-line-count-before 0, stop-line-count-after 0, stop-disassembly-display never, and a frame-format that prints the frame index, PC, function and the full source path and line, before any other command.
+The LLDB worker shall create an SBDebugger in asynchronous mode before it creates a target or attaches.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -60,7 +60,7 @@ RELATIONS:
 UID: IRS-011
 TITLE: QEMU gdb stub
 STATEMENT: >>>
-Periscope shall connect LLDB to QEMU with gdb-remote PORT on localhost, retrying for up to 5 seconds while QEMU opens the port.
+Periscope shall connect LLDB to QEMU with SBTarget.ConnectRemote using gdb-remote on localhost PORT, retrying for up to 5 seconds while QEMU opens the port.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -70,7 +70,7 @@ RELATIONS:
 UID: IRS-013
 TITLE: Remote gdb stub
 STATEMENT: >>>
-To attach to a running session Periscope shall send gdb-remote HOST:PORT once, with HOST:PORT as the user entered it, and report LLDB's error if the connection fails. To leave it, Periscope shall send process detach.
+To attach to a running session Periscope shall call SBTarget.ConnectRemote once with gdb-remote and HOST:PORT as the user entered it, and report LLDB's error if the connection fails. To leave it, Periscope shall call SBProcess.Detach.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -80,7 +80,7 @@ RELATIONS:
 UID: IRS-014
 TITLE: OpenSDA GDB server
 STATEMENT: >>>
-Probes shall be read from the lines of opensda-server -showhardware that start with -INTERFACE=OPENSDA, taking the -PORT value as the probe id and the text after the semicolon as its label, and skipping lines marked [DUPLICATE]. A board session shall run opensda-server -startserver -singlesession -interface=OPENSDA -port=PROBE -device=DEVICE -serverport=PORT -speed=KHZ, adding -attachonly when chosen and the extra server arguments, and attach with gdb-remote 127.0.0.1:PORT.
+Probes shall be read from the lines of opensda-server -showhardware that start with -INTERFACE=OPENSDA, taking the -PORT value as the probe id and the text after the semicolon as its label, and skipping lines marked [DUPLICATE]. A board session shall run opensda-server -startserver -singlesession -interface=OPENSDA -port=PROBE -device=DEVICE -serverport=PORT -speed=KHZ, adding -attachonly when chosen and the extra server arguments, and attach with SBTarget.ConnectRemote gdb-remote 127.0.0.1:PORT.
 <<<
 RELATIONS:
 - TYPE: Parent
