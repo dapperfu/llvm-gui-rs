@@ -43,6 +43,7 @@ sudo apt install ./dist/periscope_*.deb   # installs /opt/e200-toolchain/bin/per
 
 ```sh
 cargo test                     # unit tests, plus QEMU integration tests when the toolchain is present
+cargo test --test board_session --test helloworld2_hil   # DEVKIT HIL when a probe is connected
 tests/test_deb_name.sh         # package filename rules
 ```
 
