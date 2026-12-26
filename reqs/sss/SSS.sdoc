@@ -43,7 +43,7 @@ RELATIONS:
 UID: SSS-004
 TITLE: Loaded state
 STATEMENT: >>>
-After the ELF is loaded into LLDB with target create, the software shall show the state Loaded and enable Run.
+After the ELF is loaded into LLDB as an SBTarget, the software shall show the state Loaded and enable Run.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -68,7 +68,7 @@ RELATIONS:
 UID: SSS-013
 TITLE: Attach after Run
 STATEMENT: >>>
-After QEMU starts, the software shall connect LLDB with gdb-remote to the port and show the stop location.
+After QEMU starts, the software shall connect LLDB to the gdb stub on that port and show the stop location.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -123,9 +123,9 @@ TITLE: LLDB session
 
 [REQUIREMENT]
 UID: SSS-020
-TITLE: Command framing
+TITLE: Structured LLDB requests
 STATEMENT: >>>
-The software shall send each LLDB command followed by a unique comment line and treat LLDB's echo of that comment as the end of the command's output.
+The software shall drive LLDB through structured SB API requests on a worker and treat each request as finished when that worker returns its result.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -135,7 +135,7 @@ RELATIONS:
 UID: SSS-021
 TITLE: Interrupt
 STATEMENT: >>>
-On Stop (Shift+F5) while the target runs, the software shall send process interrupt to LLDB, which halts the target.
+On Stop (Shift+F5) while the target runs, the software shall halt the target through SBProcess.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -155,7 +155,7 @@ RELATIONS:
 UID: SSS-023
 TITLE: Stop location
 STATEMENT: >>>
-After every stop the software shall run thread backtrace, parse the file, line, function and address of frame 0 from its output, open that file and highlight that line. The stop report itself is used only as a state signal, because LLDB may print it with a stale frame.
+After every stop the software shall read frame 0 from the SB API, open that file and highlight that line. Process events are used only as a state signal.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -165,7 +165,7 @@ RELATIONS:
 UID: SSS-024
 TITLE: Path maps
 STATEMENT: >>>
-The software shall send each saved path map to LLDB as settings append target.source-map and apply the same map when opening files.
+The software shall apply each saved path map on the LLDB target and apply the same map when opening files.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -180,7 +180,7 @@ TITLE: Execution control
 UID: SSS-030
 TITLE: Key bindings
 STATEMENT: >>>
-F5 shall send continue, Shift+F5 interrupt, F9 toggle a breakpoint on the cursor line, F10 thread step-over, F11 thread step-in, Shift+F11 thread step-out, and F12 thread step-inst.
+F5 shall continue, Shift+F5 interrupt, F9 toggle a breakpoint on the cursor line, F10 step over, F11 step in, Shift+F11 step out, and F12 step one instruction, all through the SB API.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -200,7 +200,7 @@ RELATIONS:
 UID: SSS-032
 TITLE: Breakpoint gutter
 STATEMENT: >>>
-Clicking the gutter of a source line shall toggle a software breakpoint there with breakpoint set -f FILE -l LINE, or delete it.
+Clicking the gutter of a source line shall toggle a software breakpoint there on FILE at LINE, or delete it.
 <<<
 RELATIONS:
 - TYPE: Parent
