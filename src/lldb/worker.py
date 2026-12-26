@@ -1,0 +1,279 @@
+#!/usr/bin/env python3
+# Purpose: Drive LLDB through the SB API for Periscope.
+# Rationale: The e200 toolchain now ships liblldb and Python bindings, so the GUI can use structured requests instead of CLI echo framing.
+# Reference: Req: IRS-001, plans/20261225_193609_board-hil-dual-servers.md
+# Reference: Req: SSS-020, plans/20261225_193609_board-hil-dual-servers.md
+
+import json
+import os
+import sys
+import threading
+import traceback
+
+import lldb
+
+
+def reply(obj):
+    sys.stdout.write(json.dumps(obj) + "\n")
+    sys.stdout.flush()
+
+
+def event(obj):
+    reply(obj)
+
+
+class Worker:
+    def __init__(self):
+        self.debugger = None
+        self.target = None
+        self.process = None
+        self.listener = None
+        self.selected_frame = 0
+        self._stop = threading.Event()
+        self._thread = None
+
+    def start(self):
+        lldb.SBDebugger.Initialize()
+        self.debugger = lldb.SBDebugger.Create()
+        self.debugger.SetAsync(True)
+        self.listener = self.debugger.GetListener()
+        self._thread = threading.Thread(target=self._pump, name="lldb-events", daemon=True)
+        self._thread.start()
+
+    def shutdown(self):
+        self._stop.set()
+        if self.process and self.process.IsValid() and self.process.GetState() not in (
+            lldb.eStateDetached,
+            lldb.eStateExited,
+            lldb.eStateInvalid,
+        ):
+            self.process.Kill()
+        if self.debugger:
+            lldb.SBDebugger.Destroy(self.debugger)
+            self.debugger = None
+        lldb.SBDebugger.Terminate()
+
+    def _pump(self):
+        while not self._stop.is_set():
+            ev = lldb.SBEvent()
+            if not self.listener.WaitForEvent(1, ev):
+                continue
+            if not lldb.SBProcess.EventIsProcessEvent(ev):
+                continue
+            state = lldb.SBProcess.GetStateFromEvent(ev)
+            if state == lldb.eStateRunning:
+                event({"event": "running"})
+            elif state == lldb.eStateStopped:
+                event({"event": "stopped"})
+            elif state in (lldb.eStateExited, lldb.eStateDetached):
+                why = "exited" if state == lldb.eStateExited else "detached"
+                event({"event": "exited", "why": why})
+
+    def _error(self, err):
+        if err is None:
+            return "unknown LLDB error"
+        text = err.GetCString()
+        return text if text else "LLDB error"
+
+    def _frame(self):
+        if not self.process or not self.process.IsValid():
+            return None
+        thread = self.process.GetSelectedThread()
+        if not thread or not thread.IsValid():
+            return None
+        idx = self.selected_frame if self.selected_frame < thread.GetNumFrames() else 0
+        return thread.GetFrameAtIndex(idx)
+
+    def _frame_info(self, frame, index):
+        le = frame.GetLineEntry()
+        spec = le.GetFileSpec() if le and le.IsValid() else None
+        path = None
+        line = None
+        if spec and spec.IsValid():
+            directory = spec.GetDirectory() or ""
+            name = spec.GetFilename() or ""
+            path = os.path.join(directory, name) if directory else name
+            line = le.GetLine()
+        return {
+            "index": index,
+            "pc": frame.GetPC(),
+            "function": frame.GetFunctionName() or "",
+            "file": path,
+            "line": line,
+        }
+
+    def handle(self, req):
+        op = req.get("op")
+        if op == "create_target":
+            err = lldb.SBError()
+            self.target = self.debugger.CreateTarget(req["elf"], None, None, True, err)
+            if not self.target or not self.target.IsValid() or err.Fail():
+                return {"ok": False, "error": self._error(err) or "cannot create target"}
+            return {"ok": True}
+        if op == "source_map":
+            cmd = 'settings append target.source-map "{}" "{}"'.format(req["from"], req["to"])
+            return self._command(cmd)
+        if op == "breakpoint_set":
+            bp = self.target.BreakpointCreateByLocation(req["file"], int(req["line"]))
+            return {
+                "ok": True,
+                "id": bp.GetID(),
+                "locations": bp.GetNumLocations(),
+            }
+        if op == "breakpoint_delete":
+            ok = self.target.BreakpointDelete(int(req["id"]))
+            return {"ok": bool(ok)}
+        if op == "connect":
+            err = lldb.SBError()
+            url = "connect://{}".format(req["target"])
+            self.process = self.target.ConnectRemote(self.listener, url, "gdb-remote", err)
+            if err.Fail() or not self.process or not self.process.IsValid():
+                return {"ok": False, "error": self._error(err) or "cannot attach"}
+            return {"ok": True, "state": self.debugger.StateAsCString(self.process.GetState())}
+        if op == "continue":
+            err = self.process.Continue()
+            return {"ok": err.Success(), "error": None if err.Success() else self._error(err)}
+        if op == "interrupt":
+            err = self.process.Stop()
+            return {"ok": err.Success(), "error": None if err.Success() else self._error(err)}
+        if op == "step":
+            thread = self.process.GetSelectedThread()
+            kind = req["kind"]
+            if kind == "over":
+                thread.StepOver()
+            elif kind == "into":
+                thread.StepInto()
+            elif kind == "out":
+                thread.StepOut()
+            elif kind == "inst":
+                thread.StepInstruction(False)
+            else:
+                return {"ok": False, "error": "unknown step kind"}
+            return {"ok": True}
+        if op == "detach":
+            if self.process and self.process.IsValid():
+                err = self.process.Detach()
+                return {"ok": err.Success(), "error": None if err.Success() else self._error(err)}
+            return {"ok": True}
+        if op == "kill":
+            if self.process and self.process.IsValid():
+                err = self.process.Kill()
+                return {"ok": err.Success(), "error": None if err.Success() else self._error(err)}
+            return {"ok": True}
+        if op == "select_frame":
+            self.selected_frame = int(req["index"])
+            thread = self.process.GetSelectedThread()
+            thread.SetSelectedFrame(self.selected_frame)
+            return {"ok": True}
+        if op == "snapshot":
+            return self._snapshot()
+        if op == "evaluate":
+            return self._evaluate(req["expr"])
+        if op == "memory":
+            return self._memory(req["expr"], int(req["count"]))
+        if op == "command":
+            return self._command(req["cmd"])
+        if op == "quit":
+            return {"ok": True, "quit": True}
+        return {"ok": False, "error": "unknown op {}".format(op)}
+
+    def _command(self, cmd):
+        result = lldb.SBCommandReturnObject()
+        self.debugger.GetCommandInterpreter().HandleCommand(cmd, result)
+        text = (result.GetOutput() or "") + (result.GetError() or "")
+        return {"ok": result.Succeeded(), "text": text, "error": None if result.Succeeded() else text.strip()}
+
+    def _snapshot(self):
+        if not self.process or not self.process.IsValid():
+            return {"ok": False, "error": "no process"}
+        thread = self.process.GetSelectedThread()
+        frames = []
+        for i in range(thread.GetNumFrames()):
+            frames.append(self._frame_info(thread.GetFrameAtIndex(i), i))
+        frame = self._frame()
+        registers = []
+        locals_ = []
+        if frame and frame.IsValid():
+            for regs in frame.GetRegisters():
+                for reg in regs:
+                    registers.append("{} = {}".format(reg.GetName(), reg.GetValue() or ""))
+            for var in frame.GetVariables(True, True, False, True):
+                locals_.append("{} = {}".format(var.GetName(), var.GetValue() or var.GetSummary() or ""))
+        return {
+            "ok": True,
+            "frames": frames,
+            "registers": "\n".join(registers),
+            "locals": "\n".join(locals_),
+        }
+
+    def _evaluate(self, expr):
+        frame = self._frame()
+        if frame and frame.IsValid():
+            value = frame.EvaluateExpression(expr)
+        elif self.target and self.target.IsValid():
+            value = self.target.EvaluateExpression(expr)
+        else:
+            return {"ok": False, "error": "no target"}
+        err = value.GetError()
+        if err.Fail():
+            return {"ok": False, "error": self._error(err), "text": self._error(err)}
+        text = "{} = {}".format(expr, value.GetValue() or value.GetSummary() or "")
+        return {"ok": True, "text": text, "value": value.GetValue()}
+
+    def _memory(self, expr, count):
+        addr = None
+        text = expr.strip()
+        if text.startswith("0x"):
+            addr = int(text, 16)
+        elif text.startswith("$"):
+            frame = self._frame()
+            if frame and frame.IsValid():
+                reg = frame.FindRegister(text[1:])
+                if reg and reg.IsValid():
+                    addr = int(reg.GetValueAsUnsigned())
+        if addr is None:
+            ev = self._evaluate(text)
+            if not ev.get("ok"):
+                return ev
+            raw = ev.get("value") or ""
+            try:
+                addr = int(raw, 0)
+            except ValueError:
+                return {"ok": False, "error": "cannot resolve {}".format(expr), "text": ev.get("text")}
+        err = lldb.SBError()
+        buf = self.process.ReadMemory(addr, count, err)
+        if err.Fail():
+            return {"ok": False, "error": self._error(err), "text": self._error(err)}
+        lines = []
+        data = buf if isinstance(buf, (bytes, bytearray)) else bytes(buf or b"")
+        for off in range(0, len(data), 16):
+            chunk = data[off : off + 16]
+            hexbytes = " ".join("{:02x}".format(b) for b in chunk)
+            lines.append("0x{:08x}: {}".format(addr + off, hexbytes))
+        return {"ok": True, "text": "\n".join(lines)}
+
+
+def main():
+    worker = Worker()
+    worker.start()
+    reply({"event": "ready", "version": worker.debugger.GetVersionString().splitlines()[0]})
+    try:
+        for line in sys.stdin:
+            line = line.strip()
+            if not line:
+                continue
+            req = json.loads(line)
+            try:
+                result = worker.handle(req)
+            except Exception as exc:
+                result = {"ok": False, "error": str(exc), "trace": traceback.format_exc()}
+            result["id"] = req.get("id")
+            reply(result)
+            if result.get("quit"):
+                break
+    finally:
+        worker.shutdown()
+
+
+if __name__ == "__main__":
+    main()
