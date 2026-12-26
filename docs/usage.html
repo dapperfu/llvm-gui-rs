@@ -22,7 +22,7 @@
   <p>You can also start it with no argument and use <b>Open build folder…</b>. Periscope reopens the last folder you used. It picks the ELF named after the folder, or else the newest ELF, and you can switch ELFs from the toolbar. It finds the <code>.map</code> file with the same name and lists the sources on the left. Once LLDB has loaded the ELF, the status bar says <b>LOADED</b>.</p>
 
   <h2>2. Or attach to a running session</h2>
-  <p>If QEMU is already running with a gdb stub, for example started by a script or a test harness, open <b>Session &gt; Connect…</b>. Enter <code>HOST:PORT</code>; the default is <code>localhost:1234</code>, and the last value is saved for the folder. Periscope connects only when you confirm. It attaches with <code>gdb-remote HOST:PORT</code> and leaves the target running; press <kbd>Shift</kbd>+<kbd>F5</kbd> to stop it. The QEMU tab is hidden, because Periscope has no output from a QEMU it did not start. <b>Disconnect</b> sends <code>process detach</code> and leaves that QEMU running.</p>
+  <p>If QEMU is already running with a gdb stub, for example started by a script or a test harness, open <b>Session &gt; Connect…</b>. Enter <code>HOST:PORT</code>; the default is <code>localhost:1234</code>, and the last value is saved for the folder. Periscope connects only when you confirm. It attaches with <code>SBTarget.ConnectRemote</code> using gdb-remote and leaves the target running; press <kbd>Shift</kbd>+<kbd>F5</kbd> to stop it. The QEMU tab is hidden, because Periscope has no output from a QEMU it did not start. <b>Disconnect</b> calls <code>SBProcess.Detach</code> and leaves that QEMU running.</p>
 
   <h2>Debug and flash the board over OpenSDA</h2>
   <p>Plug in the DEVKIT-MPC5744P and pick <b>OpenSDA</b> in the target box on the toolbar. The probe dropdown next to it lists the probes from <code>opensda-server -showhardware</code>. Press <b>⟳</b> after plugging a board in. When exactly one probe is connected it is chosen for you, and the choice is saved for the folder.</p>
@@ -39,30 +39,30 @@
   <h2>4. Run</h2>
   <p><b>Run</b> (or <b>Session &gt; Launch QEMU</b>) forks QEMU as a child process:</p>
   <pre><code>qemu-system-e200 -M devkit-mpc5744p -kernel APP.elf -S -gdb tcp::1234 -nographic -monitor none</code></pre>
-  <p>Then Periscope attaches LLDB with <code>gdb-remote</code>. The core is halted at reset (<code>_start</code>). Press <kbd>F5</kbd> to run to your first breakpoint. QEMU's output, including the UART, appears in the Target tab. <b>Stop session</b> kills QEMU; quitting Periscope does too.</p>
+  <p>Then Periscope attaches LLDB with <code>SBTarget.ConnectRemote</code>. The core is halted at reset (<code>_start</code>). Press <kbd>F5</kbd> to run to your first breakpoint. QEMU's output, including the UART, appears in the Target tab. <b>Stop session</b> kills QEMU; quitting Periscope does too.</p>
 
   <h2>Keys</h2>
   <table>
-    <tr><th>Key</th><th>Action</th><th>LLDB command</th></tr>
-    <tr><td><kbd>F5</kbd></td><td>Continue (or Run when not started)</td><td><code>process continue</code></td></tr>
-    <tr><td><kbd>Shift</kbd>+<kbd>F5</kbd></td><td>Stop a running target</td><td><code>process interrupt</code></td></tr>
-    <tr><td><kbd>F9</kbd></td><td>Toggle breakpoint on the cursor line</td><td><code>breakpoint set -f FILE -l LINE</code></td></tr>
-    <tr><td><kbd>F10</kbd></td><td>Step over</td><td><code>thread step-over</code></td></tr>
-    <tr><td><kbd>F11</kbd></td><td>Step into</td><td><code>thread step-in</code></td></tr>
-    <tr><td><kbd>Shift</kbd>+<kbd>F11</kbd></td><td>Step out</td><td><code>thread step-out</code></td></tr>
-    <tr><td><kbd>F12</kbd></td><td>Step one instruction</td><td><code>thread step-inst</code></td></tr>
+    <tr><th>Key</th><th>Action</th><th>SB API</th></tr>
+    <tr><td><kbd>F5</kbd></td><td>Continue (or Run when not started)</td><td><code>SBProcess.Continue</code></td></tr>
+    <tr><td><kbd>Shift</kbd>+<kbd>F5</kbd></td><td>Stop a running target</td><td><code>SBProcess.Stop</code></td></tr>
+    <tr><td><kbd>F9</kbd></td><td>Toggle breakpoint on the cursor line</td><td><code>SBTarget.BreakpointCreateByLocation</code></td></tr>
+    <tr><td><kbd>F10</kbd></td><td>Step over</td><td><code>SBThread.StepOver</code></td></tr>
+    <tr><td><kbd>F11</kbd></td><td>Step into</td><td><code>SBThread.StepInto</code></td></tr>
+    <tr><td><kbd>Shift</kbd>+<kbd>F11</kbd></td><td>Step out</td><td><code>SBThread.StepOut</code></td></tr>
+    <tr><td><kbd>F12</kbd></td><td>Step one instruction</td><td><code>SBThread.StepInstruction</code></td></tr>
   </table>
 
   <h2>Tabs</h2>
   <table>
     <tr><th>Tab</th><th>Shows</th></tr>
     <tr><td>Disassembly</td><td><code>llvm-objdump -d -S</code> of the current function, with the PC highlighted</td></tr>
-    <tr><td>Registers</td><td><code>register read</code>, refreshed on every stop</td></tr>
-    <tr><td>Memory</td><td><code>memory read</code> of an address or expression, for example <code>$r1</code> or <code>&amp;ucHeap</code></td></tr>
-    <tr><td>Locals / Watch</td><td><code>frame variable</code>, plus your watch expressions</td></tr>
-    <tr><td>Call Stack</td><td><code>thread backtrace</code>; click a frame to select it and open its source</td></tr>
+    <tr><td>Registers</td><td>General registers from <code>SBFrame</code>, refreshed on every stop</td></tr>
+    <tr><td>Memory</td><td><code>SBProcess.ReadMemory</code> of an address or expression, for example <code>$r1</code> or <code>&amp;ucHeap</code></td></tr>
+    <tr><td>Locals / Watch</td><td><code>SBFrame.GetVariables</code>, plus watch expressions evaluated with <code>EvaluateExpression</code></td></tr>
+    <tr><td>Call Stack</td><td>Frames from <code>SBThread</code>; click a frame to select it and open its source</td></tr>
     <tr><td>Breakpoints</td><td>Every breakpoint; click one to open it</td></tr>
-    <tr><td>LLDB Console</td><td>Every command and its output; type any LLDB command</td></tr>
+    <tr><td>LLDB Console</td><td>Typed commands run through <code>HandleCommand</code>; worker errors also appear here</td></tr>
     <tr><td>Target</td><td>The QEMU or GDB server command line and its output, and the flash output</td></tr>
     <tr><td>Map</td><td>The linker map file</td></tr>
   </table>
