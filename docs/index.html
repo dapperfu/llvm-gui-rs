@@ -24,7 +24,7 @@
   </figure>
 
   <div class="cards">
-    <div class="card"><h3>LLDB engine</h3><p>Every debug action goes through <code>powerpc-unknown-eabi-lldb</code> from the e200 toolchain.</p></div>
+    <div class="card"><h3>LLDB engine</h3><p>Every debug action goes through the LLDB SB API, using <code>liblldb</code> and the Python bindings from the e200 toolchain.</p></div>
     <div class="card"><h3>QEMU on Run</h3><p>Forks <code>qemu-system-e200 -M devkit-mpc5744p</code> halted, with a gdb stub, then attaches.</p></div>
     <div class="card"><h3>Attach over TCP</h3><p><b>Session &gt; Connect…</b> attaches to a session that is already running, at <code>localhost:1234</code> by default.</p></div>
     <div class="card"><h3>Board over OpenSDA</h3><p>Pick a connected probe from the refreshable list, then debug the DEVKIT through the P&amp;E GDB server, or <b>Flash</b> it.</p></div>
@@ -37,12 +37,12 @@
   │            debugger.rs (policy)          │
   │   lldb/session.rs        qemu.rs         │
   └──────┬───────────────────────┬───────────┘
-   pipe: commands + output   fork, joined output
+   JSON requests + SB events  fork, joined output
          │                       │
-  powerpc-unknown-eabi-lldb ── gdb-remote ── qemu-system-e200
-                     HOST:PORT               -M devkit-mpc5744p
-                                             (forked by Run, or already running)</code></pre>
-  <p>The e200 toolchain has no <code>liblldb</code>, Python or <code>lldb-dap</code>, so Periscope drives the LLDB command line. Each command is followed by a comment line (<code># PERISCOPE-SYNC n</code>). LLDB echoes that comment, which marks where the command's output ends. Process state changes (<code>Process 1 stopped</code>) arrive asynchronously. After each stop, Periscope reads the location from a fresh <code>thread backtrace</code>. Disassembly comes from <code>llvm-objdump</code>, because LLDB 24 does not decode most VLE instructions.</p>
+  Python SB API worker ── gdb-remote ── qemu-system-e200
+  (liblldb)          HOST:PORT         -M devkit-mpc5744p
+                                       (forked by Run, or already running)</code></pre>
+  <p>Periscope starts a Python worker that loads <code>liblldb</code> from the e200 toolchain and drives LLDB through the SB API. Each request finishes when the worker returns its JSON result. Running, stopped and exited come from <code>SBProcess</code> events. After each stop, Periscope reads frame index, PC, function, file and line from <code>SBFrame</code>. The LLDB Console can still run typed commands through <code>HandleCommand</code>. Disassembly comes from <code>llvm-objdump</code>, because LLDB 24 does not decode most VLE instructions.</p>
 
   <h2>Known limits</h2>
   <ul>
