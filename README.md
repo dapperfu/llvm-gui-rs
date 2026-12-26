@@ -6,8 +6,7 @@ in the e200 fork of QEMU (`qemu-system-e200 -M devkit-mpc5744p`).
 ![Periscope stopped at a breakpoint](docs/screenshots/overview.png)
 
 - Point it at a build folder: it finds the `.elf`, the `.map` and the sources.
-- **Run** forks QEMU halted with a gdb stub, then attaches
-  `powerpc-unknown-eabi-lldb`.
+- **Run** forks QEMU halted with a gdb stub, then attaches through the LLDB SB API.
 - **Session > Connect…** attaches to a QEMU (or any gdb stub) that is already
   running, at `localhost:1234` by default, and leaves it running. Disconnect
   detaches without killing it.
@@ -28,9 +27,9 @@ cargo build --release
 target/release/periscope /projects/DEVKIT-MPC5744P-Examples/examples/basics/Hello_World_FreeRTOS
 ```
 
-Requires `/opt/e200-toolchain` with `powerpc-unknown-eabi-lldb`,
+Requires `/opt/e200-toolchain` with `liblldb`, the LLDB Python bindings,
 `powerpc-unknown-eabi-llvm-objdump`, `powerpc-unknown-eabi-llvm-objcopy`,
-`qemu-system-e200`, `opensda` and `opensda-server`.
+`qemu-system-e200`, `opensda` and `opensda-server`, plus `python3`.
 
 ## Package
 
