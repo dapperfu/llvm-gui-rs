@@ -194,8 +194,14 @@ class Worker:
         registers = []
         locals_ = []
         if frame and frame.IsValid():
-            for regs in frame.GetRegisters():
-                for reg in regs:
+            # Purpose: Read the general register set for the Registers tab.
+            # Rationale: Walking every SPR through SBValue.GetRegisters makes the e200 QEMU gdb stub crash on the next detach or kill.
+            # Reference: Req: SSS-041, plans/20261223_114633_periscope-egui-lldb-frontend.md
+            for group in frame.GetRegisters():
+                if group.GetName() != "general":
+                    continue
+                for i in range(group.GetNumChildren()):
+                    reg = group.GetChildAtIndex(i)
                     registers.append("{} = {}".format(reg.GetName(), reg.GetValue() or ""))
             for var in frame.GetVariables(True, True, False, True):
                 locals_.append("{} = {}".format(var.GetName(), var.GetValue() or var.GetSummary() or ""))
