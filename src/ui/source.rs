@@ -61,18 +61,25 @@ impl SourceView {
                 let has_bp = dbg.has_breakpoint(&file, n);
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 4.0;
-                    let (rect, resp) = ui.allocate_exact_size(egui::vec2(row_h, row_h), Sense::click());
+                    let (rect, gutter) = ui.allocate_exact_size(egui::vec2(row_h, row_h), Sense::click());
+                    let marker = if pc_line == Some(n) { "▶" } else { " " };
+                    /* Purpose: The gutter, stop marker and line number all toggle the breakpoint.
+                     * Rationale: A click left of the source separator is how a breakpoint is set and cleared; the red circle alone is too small a target to set one.
+                     * Reference: Req: SSS-032, plans/20261223_114633_periscope-egui-lldb-frontend.md */
+                    let marker_resp = ui.add(egui::Label::new(RichText::new(marker).monospace().color(PC_COLOR)).sense(Sense::click()));
+                    let num_resp = ui.add(
+                        egui::Label::new(RichText::new(format!("{n:>digits$}")).monospace().weak()).sense(Sense::click()),
+                    );
+                    let bar_resp = ui.add(egui::Label::new(RichText::new("|").monospace().weak()).sense(Sense::click()));
+                    let left_hovered = gutter.hovered() || marker_resp.hovered() || num_resp.hovered() || bar_resp.hovered();
                     if has_bp {
                         ui.painter().circle_filled(rect.center(), row_h * 0.32, BP_COLOR);
-                    } else if resp.hovered() {
+                    } else if left_hovered {
                         ui.painter().circle_stroke(rect.center(), row_h * 0.32, (1.0, BP_COLOR));
                     }
-                    if resp.clicked() {
+                    if gutter.clicked() || marker_resp.clicked() || num_resp.clicked() || bar_resp.clicked() {
                         toggle = Some(n);
                     }
-                    let marker = if pc_line == Some(n) { "▶" } else { " " };
-                    ui.label(RichText::new(marker).monospace().color(PC_COLOR));
-                    ui.label(RichText::new(format!("{n:>digits$}")).monospace().weak());
                     let mut text = RichText::new(&lines[idx]).monospace();
                     if pc_line == Some(n) {
                         text = text.background_color(Color32::from_rgba_unmultiplied(255, 200, 40, 60));
