@@ -10,7 +10,7 @@ External interfaces of Periscope: the LLDB SB API, QEMU, the settings file and t
 UID: IRS-001
 TITLE: LLDB SB API
 STATEMENT: >>>
-Periscope shall drive LLDB through the SB API of TOOLCHAIN, using TOOLCHAIN/lib/llvm/lib/liblldb.so and the Python bindings under TOOLCHAIN/lib/llvm/local/lib/python3.12/dist-packages. TOOLCHAIN defaults to /opt/e200-toolchain and is configurable. The LLDB Console may still run HandleCommand for typed commands.
+Periscope shall drive LLDB through the SB API of TOOLCHAIN. On Linux it shall use TOOLCHAIN/lib/llvm/lib/liblldb.so and the Python bindings under TOOLCHAIN/lib/llvm/local/lib/python3.12/dist-packages. On Windows it shall use liblldb.dll and the Python bindings installed with that toolchain. TOOLCHAIN defaults to /opt/e200-toolchain on Linux and C:\e200-toolchain on Windows, is configurable, and is searched even when those folders are not on PATH. The LLDB Console may still run HandleCommand for typed commands.
 <<<
 RELATIONS:
 - TYPE: Parent
