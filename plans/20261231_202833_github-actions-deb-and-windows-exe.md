@@ -80,18 +80,18 @@ README and `docs/index.html`: new filenames, Ubuntu install, Windows MSYS2 `pacm
 
 - [x] Update SRS, SSS, IRS, and TP for the new names, Windows package, and releases
 - [x] Regenerate StrictDoc HTML
-- [ ] Shared package filename script
-- [ ] Debian name wrapper and `.deb` build script
-- [ ] Filename tests for the packaging rule
-- [ ] Retention helper that keeps two automation releases
-- [ ] Child-process helper for Linux and Windows
-- [ ] QEMU spawn uses the child-process helper
-- [ ] OpenSDA spawn uses the child-process helper
-- [ ] Windows toolchain path, `.exe` tools, Python, and library search
-- [ ] Unix-only symlink unit test
-- [ ] `libc` as a Unix-only dependency
-- [ ] NSIS installer script
-- [ ] Windows package build script
-- [ ] GitHub Actions workflow
-- [ ] README and docs
-- [ ] Run filename tests and `cargo test` on Linux
+- [x] Shared package filename script
+- [x] Debian name wrapper and `.deb` build script
+- [x] Filename tests for the packaging rule
+- [x] Retention helper that keeps two automation releases
+- [x] Child-process helper for Linux and Windows
+- [x] QEMU spawn uses the child-process helper
+- [x] OpenSDA spawn uses the child-process helper
+- [x] Windows toolchain path, `.exe` tools, Python, and library search
+- [x] Unix-only symlink unit test
+- [x] `libc` as a Unix-only dependency
+- [x] NSIS installer script
+- [x] Windows package build script
+- [x] GitHub Actions workflow
+- [x] README and docs
+- [x] Run filename tests and `cargo test` on Linux
