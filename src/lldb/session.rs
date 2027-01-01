@@ -122,27 +122,67 @@ impl FrameDto {
 pub struct Session {
     stdin: ChildStdin,
     child: Child,
+    _kill: crate::child::KillJob,
     next_id: u64,
     pub events: Receiver<Event>,
     worker_path: PathBuf,
 }
 
+fn has_lldb(dir: &Path) -> bool {
+    dir.join("lldb").is_dir() || dir.join("lldb").with_extension("py").is_file()
+}
+
 /// Purpose: Find the LLDB Python bindings and libraries of the toolchain.
-/// Rationale: The folder is named after the Python version the toolchain was built with, so it is looked up.
-/// Reference: Req: IRS-001, plans/20261225_193609_board-hil-dual-servers.md
+/// Rationale: Linux packages put the bindings under lib/llvm; the Windows toolchain keeps liblldb.dll in bin and may ship its own Python.
+/// Reference: Req: IRS-001, plans/20261231_202833_github-actions-deb-and-windows-exe.md
+/// Reference: Req: SSS-074, plans/20261231_202833_github-actions-deb-and-windows-exe.md
 fn python_paths(toolchain: &Path) -> std::io::Result<(PathBuf, PathBuf)> {
-    let base = toolchain.join("lib/llvm/local/lib");
-    let bindings = std::fs::read_dir(&base)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .map(|e| e.path().join("dist-packages"))
-        .find(|p| p.join("lldb").is_dir())
-        .ok_or_else(|| {
-            let msg = format!("LLVM with LLDB is not installed: no LLDB Python bindings in {}", base.display());
-            std::io::Error::new(std::io::ErrorKind::NotFound, msg)
-        })?;
-    Ok((bindings, toolchain.join("lib/llvm/lib")))
+    let mut candidates = Vec::new();
+    let linux_base = toolchain.join("lib/llvm/local/lib");
+    if let Ok(entries) = std::fs::read_dir(&linux_base) {
+        for e in entries.flatten() {
+            candidates.push(e.path().join("dist-packages"));
+        }
+    }
+    candidates.push(toolchain.join("python/Lib/site-packages"));
+    candidates.push(toolchain.join("lib/site-packages"));
+    candidates.push(toolchain.join("bin"));
+    let bindings = candidates.into_iter().find(|p| has_lldb(p)).ok_or_else(|| {
+        let msg = format!(
+            "LLVM with LLDB is not installed: no LLDB Python bindings in {}",
+            toolchain.display()
+        );
+        std::io::Error::new(std::io::ErrorKind::NotFound, msg)
+    })?;
+    let lib = if toolchain.join("lib/llvm/lib").is_dir() {
+        toolchain.join("lib/llvm/lib")
+    } else {
+        toolchain.join("bin")
+    };
+    Ok((bindings, lib))
+}
+
+fn prepend_lib_path(cmd: &mut Command, toolchain: &Path, lib_path: &Path) {
+    let mut dirs = vec![toolchain.join("bin"), lib_path.to_path_buf()];
+    dirs.dedup();
+    #[cfg(windows)]
+    {
+        let mut joined = std::env::join_paths(&dirs).unwrap_or_default();
+        if let Some(old) = std::env::var_os("PATH") {
+            joined.push(";");
+            joined.push(old);
+        }
+        cmd.env("PATH", joined);
+    }
+    #[cfg(not(windows))]
+    {
+        let mut joined = lib_path.as_os_str().to_os_string();
+        if let Some(old) = std::env::var_os("LD_LIBRARY_PATH") {
+            joined.push(":");
+            joined.push(old);
+        }
+        cmd.env("LD_LIBRARY_PATH", joined);
+    }
 }
 
 /// Purpose: Read worker JSON lines and turn them into request results or process events.
@@ -201,20 +241,19 @@ impl Session {
         std::fs::create_dir_all(&dir)?;
         let worker_path = dir.join("worker.py");
         std::fs::write(&worker_path, WORKER)?;
-        let mut cmd = Command::new("python3");
+        let python = crate::settings::python_in(toolchain);
+        let mut cmd = Command::new(&python);
         cmd.arg(&worker_path)
             .env("PYTHONPATH", &py_path)
-            .env("LD_LIBRARY_PATH", &lib_path)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
-        if let Some(old) = std::env::var_os("LD_LIBRARY_PATH") {
-            let mut joined = lib_path.clone().into_os_string();
-            joined.push(":");
-            joined.push(old);
-            cmd.env("LD_LIBRARY_PATH", joined);
-        }
-        let mut child = cmd.spawn()?;
+        prepend_lib_path(&mut cmd, toolchain, &lib_path);
+        crate::child::prepare(&mut cmd);
+        let mut child = cmd.spawn().map_err(|e| {
+            std::io::Error::new(e.kind(), format!("{}: {e}", python.display()))
+        })?;
+        let kill = crate::child::KillJob::attach(&child)?;
         let stdin = child.stdin.take().expect("piped stdin");
         let stdout = child.stdout.take().expect("piped stdout");
         let stderr = child.stderr.take().expect("piped stderr");
@@ -226,7 +265,7 @@ impl Session {
             }
         })?;
         thread::Builder::new().name("lldb-reader".into()).spawn(move || reader(stdout, tx))?;
-        Ok(Self { stdin, child, next_id: 1, events, worker_path })
+        Ok(Self { stdin, child, _kill: kill, next_id: 1, events, worker_path })
     }
 
     /// Send one structured request; its result arrives as Event::Output with the returned id.
