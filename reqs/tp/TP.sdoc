@@ -3,7 +3,7 @@ TITLE: Periscope Test Plan
 
 [TEXT]
 STATEMENT: >>>
-How each software requirement is verified. Unit tests run with cargo test. Integration tests run the real LLDB and QEMU against the Hello_World_FreeRTOS example and are skipped when the toolchain or example is missing. Board tests use the DEVKIT-MPC5744P when a probe is connected. Packaging tests run tests/test_deb_name.sh.
+How each software requirement is verified. Unit tests run with cargo test. Integration tests run the real LLDB and QEMU against the Hello_World_FreeRTOS example and are skipped when the toolchain or example is missing. Board tests use the DEVKIT-MPC5744P when a probe is connected. Packaging tests run tests/test_deb_name.sh. Default toolchain lookup is covered by a unit test.
 <<<
 
 [REQUIREMENT]
@@ -190,11 +190,13 @@ RELATIONS:
 UID: TP-020
 TITLE: Package filename
 STATEMENT: >>>
-Script test in a scratch git repository: clean and dirty trees give the SSS-071 names, and a folder without git makes packaging fail.
+Script test in a scratch git repository: untagged clean, untagged dirty, tagged clean, and tagged dirty trees give the SSS-071 names for .deb and .exe; an ancestor tag is not used; several tags on the commit fail until one is selected; automation tags are ignored; a folder without git makes packaging fail. A unit test checks that the default toolchain is /opt/e200-toolchain or C:\e200-toolchain and that tool paths are taken from that folder.
 <<<
 RELATIONS:
 - TYPE: Parent
   VALUE: SSS-071
+- TYPE: Parent
+  VALUE: SSS-074
 
 [REQUIREMENT]
 UID: TP-030
