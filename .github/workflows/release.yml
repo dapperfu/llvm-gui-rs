@@ -1,0 +1,192 @@
+# Build the Ubuntu .deb and the Windows installer.
+# A push to main publishes each package as its own GitHub release and keeps
+# the newest two releases of that type. Pull requests build the packages only.
+#
+# Purpose: Produce and publish the Debian and Windows packages.
+# Reference: Req: SSS-073, plans/20261231_202833_github-actions-deb-and-windows-exe.md
+# Reference: Req: SRS-020, plans/20261231_202833_github-actions-deb-and-windows-exe.md
+name: release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  deb:
+    name: Build .deb
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install build packages
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            build-essential pkg-config fakeroot dpkg-dev \
+            libxkbcommon-dev libwayland-dev libx11-dev libgl1-mesa-dev
+      - name: Install Rust
+        run: |
+          if ! command -v cargo >/dev/null; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          fi
+          rustc --version
+          cargo --version
+      - name: Test package names
+        run: |
+          tests/test_deb_name.sh
+          tests/test_releases_to_drop.sh
+      - name: Build the package
+        run: packaging/build-deb.sh
+      - name: Reject a missing or dirty package
+        run: |
+          deb=$(ls dist/*.deb)
+          case "$deb" in
+            *.dirty.deb) echo "::error::dirty package $deb"; exit 1 ;;
+          esac
+          test -s "$deb"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-deb
+          path: dist/*.deb
+          if-no-files-found: error
+
+  windows:
+    name: Build Windows installer
+    runs-on: windows-2025
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - name: Keep line endings
+        shell: pwsh
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: msys2/setup-msys2@v2
+        with:
+          release: false
+          msystem: UCRT64
+          update: true
+          install: >-
+            git
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-rust
+            mingw-w64-ucrt-x86_64-nsis
+            mingw-w64-ucrt-x86_64-binutils
+      - name: Build the installer
+        run: packaging/build-win.sh
+      - name: Reject a missing or dirty package
+        run: |
+          exe=$(ls dist/*.exe)
+          case "$exe" in
+            *.dirty.exe) echo "::error::dirty package $exe"; exit 1 ;;
+          esac
+          test -s "$exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-windows
+          path: dist/*.exe
+          if-no-files-found: error
+
+  publish-deb:
+    name: Publish Debian release
+    needs: deb
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    concurrency:
+      group: release-deb
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: package-deb
+          path: dist
+      - name: Publish
+        run: |
+          deb=$(basename "$(ls dist/*.deb)")
+          date=$(TZ=UTC0 git log -1 --format=%cd --date=format-local:%Y%m%d HEAD)
+          tag="ci-deb-${date}-${GITHUB_SHA::12}"
+          title=${deb%.deb}
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "dist/${deb}#${deb}" --clobber
+          else
+            gh release create "$tag" "dist/${deb}#${deb}" \
+              --target "$GITHUB_SHA" \
+              --title "$title" \
+              --notes "Ubuntu package built by ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} from ${GITHUB_SHA}."
+          fi
+      - name: Keep the newest two Debian releases
+        run: |
+          gh release list --exclude-drafts --limit 100 --json tagName,publishedAt \
+            | packaging/releases-to-drop.sh ci-deb- 2 \
+            | while read -r tag; do
+                [ -n "$tag" ] || continue
+                gh release delete "$tag" --yes --cleanup-tag
+              done
+
+  publish-windows:
+    name: Publish Windows release
+    needs: windows
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    concurrency:
+      group: release-windows
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: package-windows
+          path: dist
+      - name: Publish
+        run: |
+          exe=$(basename "$(ls dist/*.exe)")
+          date=$(TZ=UTC0 git log -1 --format=%cd --date=format-local:%Y%m%d HEAD)
+          tag="ci-win-${date}-${GITHUB_SHA::12}"
+          title=${exe%.exe}
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "dist/${exe}#${exe}" --clobber
+          else
+            gh release create "$tag" "dist/${exe}#${exe}" \
+              --target "$GITHUB_SHA" \
+              --title "$title" \
+              --notes "Windows installer built by ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} from ${GITHUB_SHA}."
+          fi
+      - name: Keep the newest two Windows releases
+        run: |
+          gh release list --exclude-drafts --limit 100 --json tagName,publishedAt \
+            | packaging/releases-to-drop.sh ci-win- 2 \
+            | while read -r tag; do
+                [ -n "$tag" ] || continue
+                gh release delete "$tag" --yes --cleanup-tag
+              done
