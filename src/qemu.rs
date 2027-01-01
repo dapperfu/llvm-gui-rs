@@ -1,7 +1,7 @@
 //! The board model: build the qemu-system-e200 command line and run it as a child.
 
+use crate::child::{self, KillJob};
 use std::io::{BufRead, BufReader};
-use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{self, Receiver};
@@ -39,6 +39,7 @@ pub fn args(cfg: &QemuConfig) -> Vec<String> {
 
 pub struct Qemu {
     child: Child,
+    _kill: KillJob,
     pub output: Receiver<String>,
     pub command_line: String,
 }
@@ -54,12 +55,7 @@ impl Qemu {
         /* Purpose: Kill QEMU when Periscope dies without running destructors (SIGTERM, SIGKILL, crash).
          * Rationale: A leftover QEMU keeps the gdb port, and the next Run then fails.
          * Reference: Req: SSS-014, plans/20261223_114633_periscope-egui-lldb-frontend.md */
-        unsafe {
-            cmd.pre_exec(|| {
-                libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL);
-                Ok(())
-            });
-        }
+        child::prepare(&mut cmd);
         let child = cmd
             .args(&argv)
             .stdin(Stdio::null())
@@ -67,6 +63,7 @@ impl Qemu {
             .stderr(write)
             .spawn()
             .map_err(|e| std::io::Error::new(e.kind(), format!("{}: {e}", qemu.display())))?;
+        let kill = KillJob::attach(&child)?;
         let (tx, output) = mpsc::channel();
         thread::Builder::new().name("qemu-reader".into()).spawn(move || {
             for line in BufReader::new(read).lines().map_while(Result::ok) {
@@ -76,7 +73,7 @@ impl Qemu {
             }
         })?;
         let command_line = format!("{} {}", qemu.display(), argv.join(" "));
-        Ok(Self { child, output, command_line })
+        Ok(Self { child, _kill: kill, output, command_line })
     }
 
     /// None while running, else how it ended.
