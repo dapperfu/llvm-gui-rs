@@ -166,3 +166,41 @@ fn attach_to_running_qemu() {
     q.kill().ok();
     q.wait().ok();
 }
+
+/// Purpose: After a QEMU stop, inspect a scalar and an array window through the SB API worker.
+/// Reference: Req: TP-016, plans/20261231_201952_hover-variable-values.md
+/// Reference: Req: IRS-021, plans/20261231_201952_hover-variable-values.md
+#[test]
+fn inspect_after_qemu_stop() {
+    let _g = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    let Some((mut d, main_c, _tmp)) = setup(23464) else { return };
+    wait(&mut d, "Loaded", |d| d.state == State::Loaded);
+
+    d.toggle_breakpoint(&main_c, 160);
+    settle(&mut d);
+    d.run();
+    wait(&mut d, "attach stop", |d| d.state == State::Stopped && !d.frames.is_empty());
+    settle(&mut d);
+    d.continue_();
+    wait(&mut d, "breakpoint", |d| {
+        d.state == State::Stopped && d.location.as_ref().is_some_and(|(f, l)| f.ends_with("main.c") && *l == 160)
+    });
+    settle(&mut d);
+
+    d.inspect("xTickCount", false, None, 5);
+    wait(&mut d, "inspect xTickCount", |d| d.hover.as_ref().is_some_and(|h| h.expr == "xTickCount"));
+    let tick = d.hover.clone().unwrap();
+    assert!(tick.ok, "inspect xTickCount: {}", tick.text);
+    assert!(!tick.value.is_empty() || !tick.text.is_empty(), "xTickCount empty: {tick:?}");
+
+    d.clear_hover();
+    d.inspect("IntcIsrVectorTable", true, None, 5);
+    wait(&mut d, "inspect IntcIsrVectorTable", |d| d.hover.as_ref().is_some_and(|h| h.expr == "IntcIsrVectorTable"));
+    let table = d.hover.clone().unwrap();
+    assert!(table.ok, "inspect IntcIsrVectorTable: {}", table.text);
+    assert!(!table.items.is_empty(), "array window empty: {table:?}");
+    assert_eq!(table.items[0].index, 0);
+    assert!(table.items.len() <= 11, "default span 5 should list at most 11 items, got {}", table.items.len());
+
+    d.stop_session();
+}
