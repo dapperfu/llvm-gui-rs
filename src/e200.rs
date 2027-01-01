@@ -283,7 +283,7 @@ impl UartDecoder {
             let start = self.edges[start_i].0;
             let baud = match self.baud {
                 Some(b) => b,
-                None => match detect_baud(&self.edges[start_i..], now) {
+                None => match detect_baud(&self.edges, now) {
                     Some(b) => {
                         self.baud = Some(b);
                         b
@@ -333,17 +333,30 @@ impl UartDecoder {
 }
 
 fn detect_baud(edges: &[(u64, bool)], now: u64) -> Option<u32> {
-    let start = edges.first()?.0;
+    let start = edges.iter().enumerate().find_map(|(i, (_, high))| {
+        if i == 0 {
+            None
+        } else if edges[i - 1].1 && !*high {
+            Some(edges[i].0)
+        } else {
+            None
+        }
+    })?;
+    let mut best = None;
+    let mut best_score = 0usize;
     for baud in UART_BAUDS {
         let bit = SECOND_PS / u64::from(baud);
-        if now < start.saturating_add(bit.saturating_mul(10)) {
+        if now < start.saturating_add(bit.saturating_mul(10).saturating_mul(8)) {
             continue;
         }
-        if sample_frame(edges, start, bit).is_some() {
-            return Some(baud);
+        let bytes = decode_uart_edges(edges, baud);
+        let score = bytes.iter().filter(|b| b.is_ascii_graphic() || **b == b' ' || **b == b'\n' || **b == b'\r').count();
+        if score > best_score {
+            best_score = score;
+            best = Some(baud);
         }
     }
-    None
+    if best_score >= 2 { best } else { None }
 }
 
 fn sample_frame(edges: &[(u64, bool)], start: u64, bit: u64) -> Option<u8> {
@@ -455,5 +468,44 @@ mod tests {
         got.extend(live.flush());
         assert_eq!(got, b"OK\n");
         assert_eq!(decode_uart_edges(&edges_for(text, 115200), 115200), text);
+    }
+
+    /// Purpose: Running the UART example must produce edges on PD9 that decode to the banner.
+    /// Reference: Req: TP-017, plans/20261231_211712_embed-e200-rs-emulator.md
+    #[test]
+    fn uart_edges_from_firmware() {
+        let elf = Path::new("/projects/DEVKIT-MPC5744P-Examples/examples/communication/LINFlexD_UART_MPC5744P/LINFlexD_UART_MPC5744P.elf");
+        if !elf.exists() {
+            return;
+        }
+        let firmware = Firmware::parse(&std::fs::read(elf).unwrap()).unwrap();
+        let mut bench = Bench::new(sim_config()).unwrap();
+        bench.load(DEVICE, &firmware.image, BootMode::BootHeader).unwrap();
+        let channels = bench.capture(&["dut.PD9".into()]).unwrap();
+        let _ = channels;
+        let mut cursor = 0u64;
+        let mut edges = vec![(0u64, true)];
+        for _ in 0..50 {
+            bench.run_until(sim_kernel::SimTime(bench.now().0 + 1_000_000_000)).unwrap();
+            let batch = bench.edges(cursor, 4096);
+            cursor = batch.next;
+            for e in batch.edges {
+                if let Some(h) = high(e.logic) {
+                    edges.push((e.time.0, h));
+                }
+            }
+        }
+        let text = decode_uart_edges(&edges, 19200);
+        let s = String::from_utf8_lossy(&text);
+        assert!(edges.len() > 2, "no PD9 edges: {}", edges.len());
+        assert!(s.contains("UART test"), "decoded {s:?} from {} edges", edges.len());
+        let mut live = UartDecoder::new();
+        let mut got = Vec::new();
+        for (t, high) in &edges {
+            got.extend(live.push(*t, *high));
+        }
+        got.extend(live.flush());
+        let live_s = String::from_utf8_lossy(&got);
+        assert!(live_s.contains("UART test"), "live decoded {live_s:?}");
     }
 }
