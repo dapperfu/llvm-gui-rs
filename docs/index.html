@@ -53,8 +53,9 @@
 
   <h2>Get it</h2>
   <pre><code>packaging/build-deb.sh
-sudo apt install ./dist/periscope_*.deb
+sudo apt install ./dist/periscope*.deb
 /opt/e200-toolchain/bin/periscope /path/to/build/folder</code></pre>
+  <p>On Windows, build the installer with <code>packaging/build-win.sh</code> from an MSYS2 UCRT64 shell. It installs <code>periscope.exe</code> into <code>C:\e200-toolchain\bin</code>. Periscope looks for the e200 tools in <code>/opt/e200-toolchain</code> or <code>C:\e200-toolchain</code> even when those folders are not on <code>PATH</code>.</p>
 
   <h2>Logos</h2>
   <div class="gallery">
