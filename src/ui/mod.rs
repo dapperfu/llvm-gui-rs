@@ -5,7 +5,7 @@ mod source;
 mod tabs;
 
 use crate::debugger::{Debugger, State};
-use crate::settings::{AppConfig, PathMap, Target};
+use crate::settings::{AppConfig, PathMap, Target, Theme};
 use eframe::egui::{self, Key, Modifiers, RichText};
 use std::path::{Path, PathBuf};
 pub use screenshot::ScreenshotPlan;
@@ -25,6 +25,8 @@ pub struct App {
     file_filter: String,
     shots: Option<ScreenshotPlan>,
     embedded: Option<Embedded>,
+    settings_open: bool,
+    toolchain_edit: String,
 }
 
 /// Periscope as a pane of the program that runs the target.
@@ -106,6 +108,7 @@ impl App {
     }
 
     fn empty(config: AppConfig, shots: Option<ScreenshotPlan>) -> Self {
+        let toolchain_edit = config.toolchain.display().to_string();
         Self {
             dbg: Debugger::new(config),
             source: source::SourceView::default(),
@@ -120,6 +123,8 @@ impl App {
             file_filter: String::new(),
             shots,
             embedded: None,
+            settings_open: false,
+            toolchain_edit,
         }
     }
 
@@ -179,6 +184,13 @@ impl App {
         }
         if inst {
             self.dbg.step_instruction();
+        }
+        let settings = ctx.input_mut(|i| {
+            i.consume_key(Modifiers::COMMAND, Key::Comma) || i.consume_key(Modifiers::CTRL, Key::Comma)
+        });
+        if settings {
+            self.settings_open = true;
+            self.toolchain_edit = self.dbg.config.toolchain.display().to_string();
         }
     }
 
@@ -455,6 +467,11 @@ impl App {
                 if ui.add_enabled(idle, egui::Button::new("Launch QEMU")).on_hover_text("Fork qemu-system-e200 halted and attach").clicked() {
                     self.dbg.run();
                 }
+                ui.separator();
+                if ui.button("Settings…").clicked() {
+                    self.settings_open = true;
+                    self.toolchain_edit = self.dbg.config.toolchain.display().to_string();
+                }
             });
         });
     }
@@ -482,6 +499,80 @@ impl App {
             self.dbg.attach(&target);
         } else if open && !cancel {
             self.connect_dialog = Some(target);
+        }
+    }
+
+    /// Purpose: Apply theme and monospace size from the user configuration.
+    /// Reference: Req: SSS-053, plans/20261231_201952_hover-variable-values.md
+    fn apply_look(&mut self, ctx: &egui::Context) {
+        self.dbg.refresh_on_stop = self.dbg.config.refresh_on_stop;
+        match self.dbg.config.theme {
+            Theme::Dark => ctx.set_visuals(egui::Visuals::dark()),
+            Theme::Light => ctx.set_visuals(egui::Visuals::light()),
+        }
+        let size = self.dbg.config.font_size.clamp(8.0, 32.0);
+        ctx.all_styles_mut(|style| {
+            if let Some(f) = style.text_styles.get_mut(&egui::TextStyle::Monospace) {
+                f.size = size;
+            }
+        });
+    }
+
+    /// Purpose: Edit hover, display, toolchain and refresh options, saved in the user configuration.
+    /// Reference: Req: SSS-053, plans/20261231_201952_hover-variable-values.md
+    /// Reference: Req: SRS-018, plans/20261231_201952_hover-variable-values.md
+    fn settings_window(&mut self, ctx: &egui::Context) {
+        if !self.settings_open {
+            return;
+        }
+        let mut open = true;
+        let mut save = false;
+        let mut toolchain_commit = false;
+        egui::Window::new("Settings").collapsible(false).open(&mut open).show(ctx, |ui| {
+            save |= ui.checkbox(&mut self.dbg.config.hover_enabled, "Mouse-over values").changed();
+            ui.horizontal(|ui| {
+                ui.label("Hover delay (ms)");
+                save |= ui.add(egui::DragValue::new(&mut self.dbg.config.hover_delay_ms).range(0..=5000)).changed();
+            });
+            ui.horizontal(|ui| {
+                ui.label("Array span");
+                save |= ui.add(egui::DragValue::new(&mut self.dbg.config.array_span).range(0..=32)).changed();
+            });
+            ui.horizontal(|ui| {
+                ui.label("Monospace font size");
+                save |= ui.add(egui::DragValue::new(&mut self.dbg.config.font_size).range(8.0..=32.0).speed(0.5)).changed();
+            });
+            ui.horizontal(|ui| {
+                ui.label("Toolchain");
+                ui.text_edit_singleline(&mut self.toolchain_edit);
+                if ui.button("Apply").clicked() {
+                    toolchain_commit = true;
+                }
+            });
+            save |= ui.checkbox(&mut self.dbg.config.refresh_on_stop, "Refresh locals and watches on every stop").changed();
+            ui.horizontal(|ui| {
+                ui.label("Theme");
+                save |= ui.radio_value(&mut self.dbg.config.theme, Theme::Dark, "Dark").changed();
+                save |= ui.radio_value(&mut self.dbg.config.theme, Theme::Light, "Light").changed();
+            });
+        });
+        if !open {
+            self.settings_open = false;
+        }
+        if save {
+            let _ = self.dbg.config.save();
+        }
+        if toolchain_commit {
+            let path = PathBuf::from(self.toolchain_edit.trim());
+            if path != self.dbg.config.toolchain {
+                self.dbg.config.toolchain = path;
+                let _ = self.dbg.config.save();
+                if matches!(self.dbg.state, State::Loaded | State::Exited) {
+                    if let Some(root) = self.dbg.project.as_ref().map(|p| p.root.clone()) {
+                        self.dbg.open_folder(&root);
+                    }
+                }
+            }
         }
     }
 
@@ -528,6 +619,7 @@ impl App {
     pub fn show(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
         self.poll();
+        self.apply_look(&ctx);
         self.keys(&ctx);
         if let Some(plan) = self.shots.as_mut() {
             if let Some(tab) = plan.step(&ctx, &mut self.dbg, &mut self.source) {
@@ -567,6 +659,7 @@ impl App {
         egui::CentralPanel::default().show(ui, |ui| self.source.ui(ui, &mut self.dbg));
         self.connect_window(&ctx);
         self.flash_window(&ctx);
+        self.settings_window(&ctx);
 
         if self.dbg.busy() || self.shots.is_some() {
             ctx.request_repaint_after(std::time::Duration::from_millis(30));
