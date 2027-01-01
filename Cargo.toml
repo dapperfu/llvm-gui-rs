@@ -2,7 +2,7 @@
 name = "periscope"
 version = "0.1.0"
 edition = "2024"
-description = "egui frontend for LLDB, debugging DEVKIT-MPC5744P firmware in the e200 QEMU"
+description = "egui frontend for LLDB, debugging DEVKIT-MPC5744P firmware in the linked e200-rs simulator"
 license = "MIT"
 
 [dependencies]
