@@ -1,3 +1,4 @@
 /target
 /reqs/_cache
 /dist
+/.cargo/config.toml
