@@ -172,11 +172,16 @@ impl AppConfig {
     /// Purpose: The toolchain binary, even when that folder is not on PATH.
     /// Reference: Req: SSS-074, plans/20261231_202833_github-actions-deb-and-windows-exe.md
     pub fn tool(&self, name: &str) -> PathBuf {
-        let mut path = self.toolchain.join("bin").join(name);
+        let path = self.toolchain.join("bin").join(name);
         #[cfg(windows)]
-        if path.extension().is_none() {
-            path.set_extension("exe");
+        {
+            let mut path = path;
+            if path.extension().is_none() {
+                path.set_extension("exe");
+            }
+            path
         }
+        #[cfg(not(windows))]
         path
     }
 
