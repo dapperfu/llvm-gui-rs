@@ -87,7 +87,17 @@ jobs:
             mingw-w64-ucrt-x86_64-nsis
             mingw-w64-ucrt-x86_64-binutils
       - name: Build the installer
-        run: packaging/build-win.sh
+        run: |
+          set -o pipefail
+          mkdir -p dist
+          packaging/build-win.sh 2>&1 | tee dist/win-build.log
+      - name: Save the Windows build log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-build-log
+          path: dist/win-build.log
+          if-no-files-found: ignore
       - name: Reject a missing or dirty package
         run: |
           exe=$(ls dist/*.exe)
