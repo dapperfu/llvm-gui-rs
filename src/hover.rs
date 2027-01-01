@@ -338,8 +338,9 @@ mod tests {
             hover_at(line2, 0),
             Some(HoverHit::Array { expr: "buf".into(), index_expr: Some("i".into()) })
         );
-        assert_eq!(hover_at(line2, 3), Some(HoverHit::Expr("i".into())));
-        assert_eq!(hover_at(line2, 4), Some(HoverHit::Expr("buf[i]".into())));
+        assert_eq!(hover_at(line2, 3), Some(HoverHit::Expr("buf[i]".into())));
+        assert_eq!(hover_at(line2, 4), Some(HoverHit::Expr("i".into())));
+        assert_eq!(hover_at(line2, 5), Some(HoverHit::Expr("buf[i]".into())));
         assert_eq!(hover_at("status->x = 1;", 0), Some(HoverHit::Expr("status->x".into())));
     }
 
