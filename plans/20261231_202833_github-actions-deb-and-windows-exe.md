@@ -78,8 +78,8 @@ README and `docs/index.html`: new filenames, Ubuntu install, Windows MSYS2 `pacm
 
 ## Todos
 
-- [ ] Update SRS, SSS, IRS, and TP for the new names, Windows package, and releases
-- [ ] Regenerate StrictDoc HTML
+- [x] Update SRS, SSS, IRS, and TP for the new names, Windows package, and releases
+- [x] Regenerate StrictDoc HTML
 - [ ] Shared package filename script
 - [ ] Debian name wrapper and `.deb` build script
 - [ ] Filename tests for the packaging rule
