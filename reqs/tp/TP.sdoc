@@ -3,7 +3,7 @@ TITLE: Periscope Test Plan
 
 [TEXT]
 STATEMENT: >>>
-How each software requirement is verified. Unit tests run with cargo test. Integration tests run the real LLDB and QEMU against the Hello_World_FreeRTOS example and are skipped when the toolchain or example is missing. Board tests use the DEVKIT-MPC5744P when a probe is connected. Packaging tests run tests/test_deb_name.sh. Default toolchain lookup is covered by a unit test.
+How each software requirement is verified. Unit tests run with cargo test. Integration tests run the real LLDB and the linked e200-rs simulator against the Hello_World_FreeRTOS example and are skipped when the toolchain or example is missing. QEMU integration tests run when qemu-system-e200 is also present. Board tests use the DEVKIT-MPC5744P when a probe is connected. Packaging tests run tests/test_deb_name.sh. Default toolchain lookup is covered by a unit test.
 <<<
 
 [REQUIREMENT]
@@ -22,19 +22,25 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: TP-002
-TITLE: QEMU arguments
+TITLE: e200-rs and QEMU launch config
 STATEMENT: >>>
-Unit test: the argument list for a gdb port and extra arguments matches SSS-010 exactly.
+Unit test: the e200-rs debug configuration matches IRS-010, the UART decoder turns a synthetic 8N1 edge list into text, and the QEMU argument list for a gdb port and extra arguments matches SSS-011 exactly.
 <<<
 RELATIONS:
 - TYPE: Parent
   VALUE: SSS-010
+- TYPE: Parent
+  VALUE: SSS-011
+- TYPE: Parent
+  VALUE: SSS-012
+- TYPE: Parent
+  VALUE: IRS-010
 
 [REQUIREMENT]
 UID: TP-003
 TITLE: LLDB SB API session
 STATEMENT: >>>
-Unit tests: the worker starts, creates a target from an ELF, and a QEMU integration session reads frames, registers and breakpoint hits from structured SB API results rather than CLI text parsers.
+Unit tests: the worker starts, creates a target from an ELF, and an e200-rs integration session reads frames, registers and breakpoint hits from structured SB API results rather than CLI text parsers.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -50,7 +56,7 @@ RELATIONS:
 UID: TP-004
 TITLE: Settings round trip
 STATEMENT: >>>
-Unit test: settings written to .periscope.toml read back equal, and a file with an unknown key still loads.
+Unit test: settings written to .periscope.toml read back equal, a file with an unknown key still loads, the default target is e200, the default gdb port is 3333, and target qemu still loads.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -68,13 +74,15 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: TP-010
-TITLE: Debug session in QEMU
+TITLE: Debug session in e200-rs
 STATEMENT: >>>
-Integration test: load Hello_World_FreeRTOS.elf, set a breakpoint on main.c line 160, run QEMU, continue, and stop at main.c:160; then step over and step in, read registers, the backtrace and memory, and interrupt a running target.
+Integration test: load Hello_World_FreeRTOS.elf, set a breakpoint on main.c line 160, run the in-process e200-rs session, continue, and stop at main.c:160; then step over and step in, read registers, the backtrace and memory, and interrupt a running target.
 <<<
 RELATIONS:
 - TYPE: Parent
   VALUE: SSS-004
+- TYPE: Parent
+  VALUE: SSS-010
 - TYPE: Parent
   VALUE: SSS-013
 - TYPE: Parent
@@ -88,9 +96,9 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: TP-011
-TITLE: Attach to a running QEMU
+TITLE: Attach to a running gdb stub
 STATEMENT: >>>
-Integration test: with qemu-system-e200 started outside Periscope, Connect to localhost:PORT attaches, the QEMU tab is hidden, and Disconnect detaches while that QEMU keeps running.
+Integration test, skipped when qemu-system-e200 is missing: with qemu-system-e200 started outside Periscope, Connect to localhost:PORT attaches, the Target tab is hidden, and Disconnect detaches while that QEMU keeps running.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -176,15 +184,41 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: TP-016
-TITLE: Inspect after a QEMU stop
+TITLE: Inspect after an e200-rs stop
 STATEMENT: >>>
-Integration test: after a stop in QEMU, inspect of a known expression returns a value, and inspect of an array name returns a window of indexed items.
+Integration test: after a stop in e200-rs, inspect of a known expression returns a value, and inspect of an array name returns a window of indexed items.
 <<<
 RELATIONS:
 - TYPE: Parent
   VALUE: SSS-034
 - TYPE: Parent
   VALUE: IRS-021
+
+[REQUIREMENT]
+UID: TP-017
+TITLE: UART text from e200-rs
+STATEMENT: >>>
+Integration test: after Hello_World_FreeRTOS runs in e200-rs, the Target log contains decoded UART text from dut.PB2.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SSS-012
+- TYPE: Parent
+  VALUE: SRS-021
+
+[REQUIREMENT]
+UID: TP-018
+TITLE: Debug session in QEMU
+STATEMENT: >>>
+Integration test, skipped when qemu-system-e200 is missing: the same breakpoint, step, register, memory and interrupt checks as TP-010 against qemu-system-e200.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SSS-011
+- TYPE: Parent
+  VALUE: SSS-013
+- TYPE: Parent
+  VALUE: IRS-012
 
 [REQUIREMENT]
 UID: TP-020
