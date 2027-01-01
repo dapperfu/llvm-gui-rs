@@ -1,0 +1,18 @@
+# Local override when the sister checkout exists at ../qemu/e200-rs.
+# Copy to .cargo/config.toml. Do not commit config.toml: CI fetches the git revision.
+#
+# Purpose: Build against the local e200-rs tree without changing Cargo.toml.
+# Reference: plans/20261231_211712_embed-e200-rs-emulator.md
+
+[patch."https://github.com/dapperfu/e200-rs.git"]
+sim-board = { path = "../qemu/e200-rs/crates/sim-board" }
+sim-mcu = { path = "../qemu/e200-rs/crates/sim-mcu" }
+e200-debug = { path = "../qemu/e200-rs/crates/e200-debug" }
+sim-kernel = { path = "../qemu/e200-rs/crates/sim-kernel" }
+sim-nets = { path = "../qemu/e200-rs/crates/sim-nets" }
+sim-clock = { path = "../qemu/e200-rs/crates/sim-clock" }
+sim-pads = { path = "../qemu/e200-rs/crates/sim-pads" }
+sim-peripherals = { path = "../qemu/e200-rs/crates/sim-peripherals" }
+e200-core = { path = "../qemu/e200-rs/crates/e200-core" }
+e200-isa = { path = "../qemu/e200-rs/crates/e200-isa" }
+e200-memory = { path = "../qemu/e200-rs/crates/e200-memory" }
