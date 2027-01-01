@@ -143,6 +143,7 @@ fn serve_one(
     edge_cursor: &mut u64,
 ) -> Result<(), String> {
     socket.set_nodelay(true).map_err(|e| e.to_string())?;
+    socket.set_read_timeout(Some(Duration::from_millis(20))).map_err(|e| e.to_string())?;
     let mut stub = GdbStub::new(bench, DEVICE).map_err(|e| e.to_string())?;
     let mut buffer = [0; 4096];
     let _ = tx.send("gdb stub attached".into());
@@ -154,19 +155,11 @@ fn serve_one(
             Err(e) if e.kind() == ErrorKind::WouldBlock || e.kind() == ErrorKind::TimedOut => &[],
             Err(e) => return Err(e.to_string()),
         };
-        if stub.status() == Status::Stopped && input.is_empty() {
-            socket.set_read_timeout(Some(Duration::from_millis(50))).ok();
-            continue;
-        }
         let mut output = stub.receive(bench, input);
         output.extend(stub.poll(bench));
         drain_uart(bench, uart, edge_cursor, tx);
-        socket.set_nonblocking(false).map_err(|e| e.to_string())?;
         if !output.is_empty() {
             socket.write_all(&output).map_err(|e| e.to_string())?;
-        }
-        if stub.status() == Status::Running {
-            thread::sleep(Duration::from_millis(1));
         }
     }
     stub.release(bench);
