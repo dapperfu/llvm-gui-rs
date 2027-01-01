@@ -6,6 +6,7 @@ use serde::Deserialize;
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
 
@@ -84,11 +85,22 @@ pub struct Session {
     worker_path: PathBuf,
 }
 
-fn python_paths(toolchain: &Path) -> (PathBuf, PathBuf) {
-    (
-        toolchain.join("lib/llvm/local/lib/python3.12/dist-packages"),
-        toolchain.join("lib/llvm/lib"),
-    )
+/// Purpose: Find the LLDB Python bindings and libraries of the toolchain.
+/// Rationale: The folder is named after the Python version the toolchain was built with, so it is looked up.
+/// Reference: Req: IRS-001, plans/20261225_193609_board-hil-dual-servers.md
+fn python_paths(toolchain: &Path) -> std::io::Result<(PathBuf, PathBuf)> {
+    let base = toolchain.join("lib/llvm/local/lib");
+    let bindings = std::fs::read_dir(&base)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| e.path().join("dist-packages"))
+        .find(|p| p.join("lldb").is_dir())
+        .ok_or_else(|| {
+            let msg = format!("LLVM with LLDB is not installed: no LLDB Python bindings in {}", base.display());
+            std::io::Error::new(std::io::ErrorKind::NotFound, msg)
+        })?;
+    Ok((bindings, toolchain.join("lib/llvm/lib")))
 }
 
 /// Purpose: Read worker JSON lines and turn them into request results or process events.
@@ -139,11 +151,14 @@ impl Session {
     /// Reference: Req: IRS-001, plans/20261225_193609_board-hil-dual-servers.md
     /// Reference: Req: SSS-022, plans/20261225_193609_board-hil-dual-servers.md
     pub fn spawn(toolchain: &Path) -> std::io::Result<Self> {
-        let dir = std::env::temp_dir().join(format!("periscope-lldb-{}", std::process::id()));
+        let (py_path, lib_path) = python_paths(toolchain)?;
+        /* Rationale: A program can hold several sessions, and each removes its own worker file when it ends. */
+        static COUNT: AtomicU64 = AtomicU64::new(0);
+        let n = COUNT.fetch_add(1, Ordering::Relaxed);
+        let dir = std::env::temp_dir().join(format!("periscope-lldb-{}-{n}", std::process::id()));
         std::fs::create_dir_all(&dir)?;
         let worker_path = dir.join("worker.py");
         std::fs::write(&worker_path, WORKER)?;
-        let (py_path, lib_path) = python_paths(toolchain);
         let mut cmd = Command::new("python3");
         cmd.arg(&worker_path)
             .env("PYTHONPATH", &py_path)
@@ -194,6 +209,9 @@ impl Drop for Session {
         let _ = self.child.kill();
         let _ = self.child.wait();
         let _ = std::fs::remove_file(&self.worker_path);
+        if let Some(dir) = self.worker_path.parent() {
+            let _ = std::fs::remove_dir(dir);
+        }
     }
 }
 

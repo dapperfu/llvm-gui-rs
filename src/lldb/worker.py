@@ -29,6 +29,7 @@ class Worker:
         self.process = None
         self.listener = None
         self.selected_frame = 0
+        self.debug_paths = None
         self._stop = threading.Event()
         self._thread = None
 
@@ -68,6 +69,36 @@ class Worker:
             elif state in (lldb.eStateExited, lldb.eStateDetached):
                 why = "exited" if state == lldb.eStateExited else "detached"
                 event({"event": "exited", "why": why})
+
+    # Purpose: The name that the debug information has for a file on this computer.
+    # Rationale: LLDB compares paths as text, so a folder reached through a symbolic link would match no code.
+    # An ELF built in a folder that is not on this computer is matched by the end of the path, if only one file fits best.
+    # Reference: Req: SSS-032, plans/20261223_114633_periscope-egui-lldb-frontend.md
+    def _debug_path(self, path):
+        if self.debug_paths is None:
+            self.debug_paths = {}
+            for module in self.target.module_iter():
+                for unit in module.compile_unit_iter():
+                    name = unit.GetFileSpec().fullpath
+                    if name:
+                        self.debug_paths.setdefault(os.path.realpath(name), name)
+        real = os.path.realpath(path)
+        if real in self.debug_paths:
+            return self.debug_paths[real]
+        gone = [n for n in self.debug_paths.values() if not os.path.exists(n)]
+        scored = [(self._common_end(real, n), n) for n in gone]
+        best = max((s for s, _ in scored), default=0)
+        fits = [n for s, n in scored if s == best]
+        return fits[0] if best > 0 and len(fits) == 1 else path
+
+    @staticmethod
+    def _common_end(a, b):
+        n = 0
+        for x, y in zip(reversed(a.split(os.sep)), reversed(b.split(os.sep))):
+            if x != y:
+                break
+            n += 1
+        return n
 
     def _error(self, err):
         if err is None:
@@ -114,7 +145,7 @@ class Worker:
             cmd = 'settings append target.source-map "{}" "{}"'.format(req["from"], req["to"])
             return self._command(cmd)
         if op == "breakpoint_set":
-            bp = self.target.BreakpointCreateByLocation(req["file"], int(req["line"]))
+            bp = self.target.BreakpointCreateByLocation(self._debug_path(req["file"]), int(req["line"]))
             return {
                 "ok": True,
                 "breakpoint": bp.GetID(),

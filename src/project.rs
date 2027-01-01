@@ -15,6 +15,25 @@ pub struct Project {
     pub sources: Vec<PathBuf>,
 }
 
+impl Project {
+    /// Purpose: The listed source that is the same file as `path`, which may go through a symbolic link,
+    /// or be in the folder of another computer. Then the end of the path decides, if one source fits best.
+    /// Rationale: Breakpoints and the stop line are found by comparing paths with the listed ones.
+    /// Reference: Req: SSS-023, plans/20261223_114633_periscope-egui-lldb-frontend.md
+    pub fn same_file(&self, path: &Path) -> Option<PathBuf> {
+        let mut named = self.sources.iter().filter(|s| s.file_name() == path.file_name());
+        if let Ok(real) = path.canonicalize() {
+            return named.find(|s| s.canonicalize().is_ok_and(|s| s == real)).cloned();
+        }
+        let common = |s: &Path| s.components().rev().zip(path.components().rev()).take_while(|(a, b)| a == b).count();
+        let scored: Vec<(usize, &PathBuf)> = named.map(|s| (common(s), s)).collect();
+        let best = scored.iter().map(|s| s.0).max()?;
+        let mut fits = scored.iter().filter(|s| s.0 == best);
+        let first = fits.next()?.1.clone();
+        fits.next().is_none().then_some(first)
+    }
+}
+
 fn is_elf(path: &Path) -> bool {
     let mut magic = [0u8; 4];
     fs::File::open(path)
@@ -89,6 +108,23 @@ pub fn scan(root: &Path) -> std::io::Result<Project> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Purpose: Verify that sources are found through a link and by the end of a foreign path.
+    #[test]
+    fn same_file_by_link_and_by_end() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().canonicalize().unwrap();
+        for d in ["src", "lib"] {
+            fs::create_dir(root.join(d)).unwrap();
+            fs::write(root.join(d).join("main.c"), "").unwrap();
+        }
+        std::os::unix::fs::symlink(root.join("src"), root.join("alias")).unwrap();
+        let p = Project { sources: vec![root.join("lib/main.c"), root.join("src/main.c")], ..Default::default() };
+        assert_eq!(p.same_file(&root.join("alias/main.c")), Some(root.join("src/main.c")));
+        assert_eq!(p.same_file(Path::new("/gone/build/src/main.c")), Some(root.join("src/main.c")));
+        assert_eq!(p.same_file(Path::new("/gone/other/main.c")), None);
+        assert_eq!(p.same_file(Path::new("/gone/src/uart.c")), None);
+    }
 
     /// Purpose: Verify ELF choice, map lookup and source filtering.
     /// Reference: Req: TP-001, plans/20261223_114633_periscope-egui-lldb-frontend.md

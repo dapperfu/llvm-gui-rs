@@ -391,6 +391,38 @@ impl Debugger {
         self.request(serde_json::json!({"op": "connect", "target": target}), Kind::Connect);
     }
 
+    /// Purpose: Load one ELF without making its folder the last one opened.
+    /// Rationale: The program that shows Periscope as a pane chooses the ELF; the standalone program must not reopen it.
+    pub fn open_elf(&mut self, elf: &Path) {
+        let folder = elf.parent().unwrap_or(Path::new("."));
+        match project::scan(folder) {
+            Ok(mut p) => {
+                self.stop_session();
+                self.settings = ProjectSettings::load(folder);
+                p.map = project::map_for(elf);
+                p.elf = Some(elf.to_path_buf());
+                self.project = Some(p);
+                self.state = State::NoProject;
+                self.load();
+            }
+            Err(e) => self.fail(format!("{}: {e}", folder.display())),
+        }
+    }
+
+    /// Purpose: Attach to a gdb stub of the surrounding program, which may still be opening its port.
+    /// Rationale: The target is not the user's choice, so it is not saved as the remote of the folder.
+    pub fn attach_when_ready(&mut self, target: &str) {
+        if self.state != State::Loaded && self.state != State::Exited {
+            return;
+        }
+        self.attached = true;
+        self.connect_target = target.to_string();
+        self.connect_started = Some(Instant::now());
+        self.state = State::Connecting;
+        self.status = format!("Connecting to {target}");
+        self.try_connect();
+    }
+
     /// Purpose: Attach LLDB to a gdb stub that is already running, once, without retries.
     /// Rationale: The session belongs to someone else, so it is left running: QEMU halts on a gdb connect, and Periscope continues it.
     /// Reference: Req: SSS-016, plans/20261223_160500_attach-tcp-remove-can.md
@@ -551,7 +583,10 @@ impl Debugger {
     fn show_frame(&mut self, index: usize) {
         let Some(f) = self.frames.get(index).cloned() else { return };
         self.location = match (&f.file, f.line) {
-            (Some(file), Some(line)) => Some((settings::apply_maps(&self.settings.path_maps, file), line)),
+            (Some(file), Some(line)) => {
+                let file = settings::apply_maps(&self.settings.path_maps, file);
+                Some((self.project.as_ref().and_then(|p| p.same_file(&file)).unwrap_or(file), line))
+            }
             _ => None,
         };
         if let Some(elf) = self.elf().map(Path::to_path_buf) {

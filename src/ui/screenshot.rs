@@ -6,12 +6,14 @@ use super::tabs::{self, Tab};
 use crate::debugger::{Debugger, State};
 use eframe::egui;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::mpsc::{self, Receiver};
 
 enum Phase {
     WaitLoaded,
     WaitAttach,
     WaitHit,
-    Shoot { idx: usize, wait: u32, requested: bool },
+    Shoot { idx: usize, wait: u32, requested: Option<Receiver<Arc<egui::ColorImage>>> },
     Done,
 }
 
@@ -49,11 +51,11 @@ impl ScreenshotPlan {
 
     fn save(path: &Path, image: &egui::ColorImage) -> Result<(), String> {
         let file = std::fs::File::create(path).map_err(|e| e.to_string())?;
-        let mut enc = png::Encoder::new(std::io::BufWriter::new(file), image.size[0] as u32, image.size[1] as u32);
+        let mut enc = png::Encoder::new(std::io::BufWriter::new(file), image.width() as u32, image.height() as u32);
         enc.set_color(png::ColorType::Rgba);
         enc.set_depth(png::BitDepth::Eight);
         let mut w = enc.write_header().map_err(|e| e.to_string())?;
-        let bytes: Vec<u8> = image.pixels.iter().flat_map(|c| c.to_array()).collect();
+        let bytes: Vec<u8> = image.pixels().iter().flat_map(|c| c.to_array()).collect();
         w.write_image_data(&bytes).map_err(|e| e.to_string())
     }
 
@@ -93,7 +95,7 @@ impl ScreenshotPlan {
                 let at_bp = dbg.location.as_ref().is_some_and(|(_, l)| *l == self.breakpoint.1);
                 if dbg.state == State::Stopped && at_bp && !dbg.busy() {
                     dbg.console_command("thread backtrace");
-                    self.phase = Phase::Shoot { idx: 0, wait: 20, requested: false };
+                    self.phase = Phase::Shoot { idx: 0, wait: 20, requested: None };
                 }
                 None
             }
@@ -103,18 +105,15 @@ impl ScreenshotPlan {
                     *wait -= 1;
                     return Some(tab);
                 }
-                if !*requested {
-                    ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(egui::UserData::default()));
-                    *requested = true;
+                let Some(shot) = requested else {
+                    let (tx, rx) = mpsc::channel();
+                    ctx.request_screenshot(move |image| {
+                        let _ = tx.send(image);
+                    });
+                    *requested = Some(rx);
                     return Some(tab);
-                }
-                let image = ctx.input(|i| {
-                    i.raw.events.iter().find_map(|e| match e {
-                        egui::Event::Screenshot { image, .. } => Some(image.clone()),
-                        _ => None,
-                    })
-                });
-                if let Some(image) = image {
+                };
+                if let Ok(image) = shot.try_recv() {
                     let path = self.dir.join(format!("{name}.png"));
                     if let Err(e) = Self::save(&path, &image) {
                         eprintln!("periscope: {}: {e}", path.display());
@@ -126,7 +125,7 @@ impl ScreenshotPlan {
                         ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                         return Some(tab);
                     }
-                    self.phase = Phase::Shoot { idx: next, wait: 10, requested: false };
+                    self.phase = Phase::Shoot { idx: next, wait: 10, requested: None };
                     return Some(Self::shot_name(next).1);
                 }
                 Some(tab)

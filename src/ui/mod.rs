@@ -7,7 +7,7 @@ mod tabs;
 use crate::debugger::{Debugger, State};
 use crate::settings::{AppConfig, PathMap, Target};
 use eframe::egui::{self, Key, Modifiers, RichText};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 pub use screenshot::ScreenshotPlan;
 use tabs::{Tab, TabAction, TabState};
 
@@ -24,16 +24,89 @@ pub struct App {
     seen_stop: u64,
     file_filter: String,
     shots: Option<ScreenshotPlan>,
+    embedded: Option<Embedded>,
+}
+
+/// Periscope as a pane of the program that runs the target.
+struct Embedded {
+    /// HOST:PORT of that program's gdb stub.
+    target: String,
+    /// Attach as soon as the ELF is loaded.
+    attach: bool,
 }
 
 impl App {
+    /// Purpose: Periscope as a pane, for an ELF whose target the surrounding program runs.
+    /// Constraints: Draw it with `show`; call `poll` in frames that do not draw it.
+    pub fn embedded(elf: &Path, target: &str) -> Self {
+        let mut app = Self::empty(AppConfig::load(), None);
+        app.restart(elf, target);
+        app
+    }
+
+    /// Purpose: Load the ELF afresh and attach to its new run.
+    pub fn restart(&mut self, elf: &Path, target: &str) {
+        let same = self.dbg.elf() == Some(elf);
+        self.dbg.open_elf(elf);
+        self.embedded = Some(Embedded { target: target.into(), attach: true });
+        if !same {
+            self.show_main();
+        }
+    }
+
+    /// Whether Periscope is about to attach. A target held at reset until then
+    /// stops at breakpoints in its start-up code too.
+    pub fn attaching(&self) -> bool {
+        self.dbg.state == State::Connecting || self.embedded.as_ref().is_some_and(|e| e.attach)
+    }
+
+    /// The session behind the screens.
+    pub fn debugger(&mut self) -> &mut Debugger {
+        &mut self.dbg
+    }
+
+    /// Takes what LLDB has reported.
+    pub fn poll(&mut self) {
+        self.dbg.poll();
+        self.follow_stop();
+        if !self.dbg.busy() {
+            if let Some(e) = self.embedded.as_mut().filter(|e| e.attach) {
+                e.attach = false;
+                self.dbg.attach_when_ready(&e.target);
+            }
+        }
+    }
+
+    /// F5: continue, or start or attach when there is no session.
+    fn go(&mut self) {
+        match &mut self.embedded {
+            Some(e) if self.dbg.state != State::Stopped => {
+                e.attach = matches!(self.dbg.state, State::Loaded | State::Exited);
+            }
+            _ => self.dbg.continue_(),
+        }
+    }
+
     /// Purpose: Open Periscope, optionally attaching to HOST:PORT without the Connect dialog.
     /// Rationale: Pytest starts the gdb stub; the GUI must attach from the command line.
     /// Reference: Req: SRS107, plans/20261224_225301_sil-tools-pytest-suite-gaps.md
     pub fn new(folder: Option<PathBuf>, shots: Option<ScreenshotPlan>, connect: Option<String>) -> Self {
         let config = AppConfig::load();
         let folder = folder.or_else(|| config.last_folder.clone());
-        let mut app = Self {
+        let mut app = Self::empty(config, shots);
+        if let Some(f) = folder.filter(|f| f.is_dir()) {
+            app.open_folder(f);
+        }
+        if app.shots.is_none() {
+            if let Some(target) = connect {
+                app.dbg.attach(&target);
+            }
+        }
+        app
+    }
+
+    fn empty(config: AppConfig, shots: Option<ScreenshotPlan>) -> Self {
+        Self {
             dbg: Debugger::new(config),
             source: source::SourceView::default(),
             tab: Tab::Disassembly,
@@ -46,16 +119,8 @@ impl App {
             seen_stop: 0,
             file_filter: String::new(),
             shots,
-        };
-        if let Some(f) = folder.filter(|f| f.is_dir()) {
-            app.open_folder(f);
+            embedded: None,
         }
-        if app.shots.is_none() {
-            if let Some(target) = connect {
-                app.dbg.attach(&target);
-            }
-        }
-        app
     }
 
     fn open_folder(&mut self, folder: PathBuf) {
@@ -65,6 +130,10 @@ impl App {
         if self.dbg.settings.target == Target::Opensda {
             self.dbg.refresh_probes();
         }
+        self.show_main();
+    }
+
+    fn show_main(&mut self) {
         self.source = source::SourceView::default();
         let main_c = self.dbg.project.as_ref().and_then(|p| {
             p.sources.iter().find(|s| s.file_name().is_some_and(|n| n == "main.c")).cloned()
@@ -97,7 +166,7 @@ impl App {
             self.dbg.step_out();
         }
         if cont {
-            self.dbg.continue_();
+            self.go();
         }
         if bp {
             self.toggle_cursor_breakpoint();
@@ -125,42 +194,26 @@ impl App {
     fn toolbar(&mut self, ui: &mut egui::Ui) {
         let st = self.dbg.state;
         ui.horizontal_wrapped(|ui| {
-            if ui.button("📂 Open build folder…").clicked() {
-                if let Some(f) = rfd::FileDialog::new().pick_folder() {
-                    self.open_folder(f);
-                }
-            }
-            if let Some(p) = self.dbg.project.clone() {
-                let cur = p.elf.as_ref().and_then(|e| e.file_name()).map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-                egui::ComboBox::from_id_salt("elf").selected_text(cur).show_ui(ui, |ui| {
-                    for e in &p.elfs {
-                        let name = e.file_name().unwrap_or_default().to_string_lossy().to_string();
-                        if ui.selectable_label(Some(e) == p.elf.as_ref(), name).clicked() {
-                            self.dbg.select_elf(e.clone());
-                        }
-                    }
-                });
-            }
-            ui.separator();
+            // A button that does not fit goes to the next row in one piece.
+            ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
             let can_run = matches!(st, State::Loaded | State::Exited);
-            self.target_controls(ui, can_run);
-            ui.separator();
-            let hover = match self.dbg.settings.target {
-                Target::Qemu => "Fork QEMU halted and attach LLDB",
-                Target::Opensda => "Start the OpenSDA GDB server and attach LLDB",
-            };
-            if ui.add_enabled(can_run, egui::Button::new(RichText::new("▶ Run").strong())).on_hover_text(hover).clicked() {
-                self.dbg.run();
-            }
-            let live = matches!(st, State::Running | State::Stopped | State::Connecting);
-            let stop_label = if self.dbg.attached { "■ Disconnect" } else { "■ Stop session" };
-            if ui.add_enabled(live, egui::Button::new(stop_label)).clicked() {
+            if self.embedded.is_none() {
+                self.session_controls(ui, can_run);
+                ui.separator();
+            } else if can_run {
+                if ui.button("🔗 Attach").on_hover_text("Attach LLDB to the simulation").clicked() {
+                    self.go();
+                }
+            } else if ui
+                .add_enabled(matches!(st, State::Running | State::Stopped), egui::Button::new("⏏ Detach"))
+                .on_hover_text("The simulation goes on without the debugger")
+                .clicked()
+            {
                 self.dbg.stop_session();
             }
-            ui.separator();
             let stopped = st == State::Stopped;
             if ui.add_enabled(stopped || can_run, egui::Button::new("Continue F5")).clicked() {
-                self.dbg.continue_();
+                self.go();
             }
             if ui.add_enabled(st == State::Running, egui::Button::new("Stop Shift+F5")).clicked() {
                 self.dbg.interrupt();
@@ -181,6 +234,43 @@ impl App {
                 self.dbg.step_instruction();
             }
         });
+    }
+
+    /// Purpose: Folder, ELF, target and session buttons of the standalone program.
+    /// Reference: Req: SSS-004, plans/20261223_114633_periscope-egui-lldb-frontend.md
+    fn session_controls(&mut self, ui: &mut egui::Ui, can_run: bool) {
+        let st = self.dbg.state;
+        if ui.button("📂 Open build folder…").clicked() {
+            if let Some(f) = rfd::FileDialog::new().pick_folder() {
+                self.open_folder(f);
+            }
+        }
+        if let Some(p) = self.dbg.project.clone() {
+            let cur = p.elf.as_ref().and_then(|e| e.file_name()).map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+            egui::ComboBox::from_id_salt("elf").selected_text(cur).show_ui(ui, |ui| {
+                for e in &p.elfs {
+                    let name = e.file_name().unwrap_or_default().to_string_lossy().to_string();
+                    if ui.selectable_label(Some(e) == p.elf.as_ref(), name).clicked() {
+                        self.dbg.select_elf(e.clone());
+                    }
+                }
+            });
+        }
+        ui.separator();
+        self.target_controls(ui, can_run);
+        ui.separator();
+        let hover = match self.dbg.settings.target {
+            Target::Qemu => "Fork QEMU halted and attach LLDB",
+            Target::Opensda => "Start the OpenSDA GDB server and attach LLDB",
+        };
+        if ui.add_enabled(can_run, egui::Button::new(RichText::new("▶ Run").strong())).on_hover_text(hover).clicked() {
+            self.dbg.run();
+        }
+        let live = matches!(st, State::Running | State::Stopped | State::Connecting);
+        let stop_label = if self.dbg.attached { "■ Disconnect" } else { "■ Stop session" };
+        if ui.add_enabled(live, egui::Button::new(stop_label)).clicked() {
+            self.dbg.stop_session();
+        }
     }
 
     /// Purpose: Target switch, and in OpenSDA mode the probe dropdown, its refresh button and Flash.
@@ -269,7 +359,7 @@ impl App {
         ui.label(RichText::new(p.root.display().to_string()).small().weak());
         egui::CollapsingHeader::new("Session settings").default_open(false).show(ui, |ui| {
             let editable = matches!(self.dbg.state, State::Loaded | State::Exited);
-            ui.add_enabled_ui(editable, |ui| {
+            if self.embedded.is_none() { ui.add_enabled_ui(editable, |ui| {
                 ui.horizontal(|ui| {
                     ui.label("gdb port");
                     if ui.add(egui::DragValue::new(&mut self.dbg.settings.gdb_port).range(1024..=65535)).changed() {
@@ -304,7 +394,7 @@ impl App {
                 if changed {
                     self.dbg.save_settings();
                 }
-            });
+            }); }
             ui.label("Source path maps (applied on next load)");
             let mut remove = None;
             for (i, m) in self.dbg.settings.path_maps.iter().enumerate() {
@@ -418,39 +508,53 @@ impl App {
         if self.dbg.stop_count != self.seen_stop {
             self.seen_stop = self.dbg.stop_count;
             if let Some((f, l)) = self.dbg.location.clone() {
-                self.source.open(&f, Some(l));
+                // A pane keeps its file when the new one is not on this computer; the disassembly shows the place.
+                if self.embedded.is_none() || f.is_file() {
+                    self.source.open(&f, Some(l));
+                }
             }
         }
     }
 }
 
 impl eframe::App for App {
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        self.dbg.poll();
-        self.follow_stop();
-        self.keys(ctx);
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        self.show(ui);
+    }
+}
+
+impl App {
+    /// Purpose: Draw Periscope into `ui`: the whole window, or a pane of another program.
+    pub fn show(&mut self, ui: &mut egui::Ui) {
+        let ctx = ui.ctx().clone();
+        self.poll();
+        self.keys(&ctx);
         if let Some(plan) = self.shots.as_mut() {
-            if let Some(tab) = plan.step(ctx, &mut self.dbg, &mut self.source) {
+            if let Some(tab) = plan.step(&ctx, &mut self.dbg, &mut self.source) {
                 self.tab = tab;
             }
         }
 
-        egui::TopBottomPanel::top("menu").show(ctx, |ui| self.menu_bar(ui));
-        egui::TopBottomPanel::top("toolbar").show(ctx, |ui| {
+        if self.embedded.is_none() {
+            egui::Panel::top("periscope_menu").show(ui, |ui| self.menu_bar(ui));
+        }
+        egui::Panel::top("periscope_toolbar").show(ui, |ui| {
             ui.add_space(2.0);
             self.toolbar(ui);
             ui.add_space(2.0);
         });
-        egui::TopBottomPanel::bottom("status").show(ctx, |ui| self.status_bar(ui));
-        egui::SidePanel::left("files").default_width(220.0).resizable(true).show(ctx, |ui| self.side_panel(ui));
-        egui::TopBottomPanel::bottom("tabs").resizable(true).default_height(300.0).show(ctx, |ui| {
+        egui::Panel::bottom("periscope_status").show(ui, |ui| self.status_bar(ui));
+        let files = if self.embedded.is_some() { (ui.available_width() * 0.25).clamp(100.0, 200.0) } else { 220.0 };
+        egui::Panel::left("periscope_files").default_size(files).resizable(true).show(ui, |ui| self.side_panel(ui));
+        let height = (ui.available_height() * 0.4).min(300.0);
+        egui::Panel::bottom("periscope_tabs").resizable(true).default_size(height).show(ui, |ui| {
             /* Purpose: No QEMU output exists for a session Periscope did not launch.
              * Reference: Req: SSS-017, plans/20261223_160500_attach-tcp-remove-can.md */
-            let attached = self.dbg.attached;
+            let attached = self.dbg.attached || self.embedded.is_some();
             if attached && self.tab == Tab::Qemu {
                 self.tab = Tab::Console;
             }
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 for t in tabs::ALL.into_iter().filter(|t| !(attached && *t == Tab::Qemu)) {
                     ui.selectable_value(&mut self.tab, t, t.title());
                 }
@@ -460,9 +564,9 @@ impl eframe::App for App {
                 self.source.open(&f, Some(l));
             }
         });
-        egui::CentralPanel::default().show(ctx, |ui| self.source.ui(ui, &mut self.dbg));
-        self.connect_window(ctx);
-        self.flash_window(ctx);
+        egui::CentralPanel::default().show(ui, |ui| self.source.ui(ui, &mut self.dbg));
+        self.connect_window(&ctx);
+        self.flash_window(&ctx);
 
         if self.dbg.busy() || self.shots.is_some() {
             ctx.request_repaint_after(std::time::Duration::from_millis(30));

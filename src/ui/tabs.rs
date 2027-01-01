@@ -96,10 +96,10 @@ pub fn ui(tab: Tab, ui: &mut egui::Ui, dbg: &mut Debugger, st: &mut TabState) ->
                     if is_pc {
                         t = t.background_color(Color32::from_rgba_unmultiplied(255, 200, 40, 70));
                         let r = ui.add(egui::Label::new(t).extend());
-                        if dbg.stop_count != ui.data(|d| d.get_temp::<u64>(egui::Id::new("disasm_seen")).unwrap_or(0)) {
+                        if dbg.stop_count != ui.data(|d| d.get_temp::<u64>(egui::Id::unique("disasm_seen")).unwrap_or(0)) {
                             r.scroll_to_me(Some(egui::Align::Center));
                             let c = dbg.stop_count;
-                            ui.data_mut(|d| d.insert_temp(egui::Id::new("disasm_seen"), c));
+                            ui.data_mut(|d| d.insert_temp(egui::Id::unique("disasm_seen"), c));
                         }
                     } else {
                         ui.add(egui::Label::new(t).extend());
@@ -192,7 +192,7 @@ pub fn ui(tab: Tab, ui: &mut egui::Ui, dbg: &mut Debugger, st: &mut TabState) ->
             }
         }
         Tab::Console => {
-            egui::TopBottomPanel::bottom("console_input").show_inside(ui, |ui| {
+            egui::Panel::bottom("periscope_console_input").show(ui, |ui| {
                 ui.horizontal(|ui| {
                     ui.monospace("(lldb)");
                     let r = ui.add(
