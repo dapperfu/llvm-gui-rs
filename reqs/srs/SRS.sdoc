@@ -3,7 +3,7 @@ TITLE: Periscope System Requirements
 
 [TEXT]
 STATEMENT: >>>
-Periscope is a graphical debugger for firmware of the NXP DEVKIT-MPC5744P board running in the e200 fork of QEMU. These system requirements state what the whole product does for the user. Software requirements in SSS refine them.
+Periscope is a graphical debugger for firmware of the NXP DEVKIT-MPC5744P board running in the linked e200-rs simulator, with optional QEMU and OpenSDA targets. These system requirements state what the whole product does for the user. Software requirements in SSS refine them.
 <<<
 
 [REQUIREMENT]
@@ -32,9 +32,9 @@ Periscope shall open a firmware build folder and find in it the ELF image, the l
 
 [REQUIREMENT]
 UID: SRS-004
-TITLE: Run the board in QEMU
+TITLE: Run the board model
 STATEMENT: >>>
-Periscope shall start the board model in qemu-system-e200 as a child process, halted, with a gdb-remote port, when the user presses Run.
+When the user presses Run, Periscope shall start the selected board model halted with a gdb-remote port. The default model is the linked e200-rs simulator running in the Periscope process. qemu-system-e200 remains a selectable target.
 <<<
 
 [REQUIREMENT]
@@ -76,7 +76,7 @@ Periscope shall remap source paths recorded in the debug information to paths on
 UID: SRS-011
 TITLE: Per-project persistence
 STATEMENT: >>>
-Periscope shall save breakpoints, the remote target, QEMU options and path maps per build folder, and restore them when the folder is opened again.
+Periscope shall save breakpoints, the remote target, the gdb port, the selected target, QEMU options and path maps per build folder, and restore them when the folder is opened again.
 <<<
 
 [REQUIREMENT]
@@ -90,7 +90,7 @@ Periscope shall be distributed as a Debian package that installs into /opt/e200-
 UID: SRS-013
 TITLE: Diagnosable failure
 STATEMENT: >>>
-Periscope shall report a missing tool, a failed QEMU start or an LLDB error to the user with the underlying message, and shall not exit.
+Periscope shall report a missing tool, a failed emulator or QEMU start, or an LLDB error to the user with the underlying message, and shall not exit.
 <<<
 
 [REQUIREMENT]
@@ -104,7 +104,7 @@ Periscope shall attach LLDB over TCP to a gdb stub that is already running, at a
 UID: SRS-015
 TITLE: Debug on the board over OpenSDA
 STATEMENT: >>>
-Periscope shall list the OpenSDA probes connected to the host, let the user refresh and choose one, and debug the board behind it through the P&E GDB server with the same controls as a QEMU session.
+Periscope shall list the OpenSDA probes connected to the host, let the user refresh and choose one, and debug the board behind it through the P&E GDB server with the same controls as an e200-rs session.
 <<<
 
 [REQUIREMENT]
@@ -143,4 +143,14 @@ UID: SRS-020
 TITLE: GitHub Actions releases
 STATEMENT: >>>
 GitHub Actions shall build the Ubuntu .deb and the Windows .exe. A push to main shall publish each package as its own GitHub release, and the release page shall keep the two newest releases of each type.
+<<<
+
+[REQUIREMENT]
+UID: SRS-021
+TITLE: OpenSDA UART on the emulator
+STATEMENT: >>>
+While an e200-rs session is running, Periscope shall decode the DEVKIT-MPC5744P OpenSDA UART on LINFLEXD_0 transmit pad PB2 and show that text in the Target tab.
+<<<
+RATIONALE: >>>
+Firmware serial is modelled on the pin. The Target tab is where QEMU previously showed UART text.
 <<<
