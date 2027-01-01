@@ -90,14 +90,14 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p dist
-          packaging/build-win.sh 2>&1 | tee dist/win-build.log
-      - name: Save the Windows build log
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: windows-build-log
-          path: dist/win-build.log
-          if-no-files-found: ignore
+          if ! packaging/build-win.sh 2>&1 | tee dist/win-build.log; then
+            echo "::error::Windows installer build failed"
+            # Public job pages hide the raw log; annotations stay visible.
+            tail -n 40 dist/win-build.log | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+            exit 1
+          fi
       - name: Reject a missing or dirty package
         run: |
           exe=$(ls dist/*.exe)
