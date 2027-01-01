@@ -11,6 +11,7 @@
 - Separate GitHub releases for Debian and Windows. Keep the newest 2 of each type.
 - Publish on every push to `main`.
 - CI builds and uploads the packages. Filename tests stay in the repository as required by the packaging rule.
+- Even when the e200 tools are not on `PATH`, Periscope looks in `/opt/e200-toolchain` on Linux and `C:\e200-toolchain` on Windows, because that is where those tools install.
 
 ## Filename
 
