@@ -53,8 +53,8 @@ fn settle(d: &mut Debugger) {
     wait(d, "idle", |d| !d.busy());
 }
 
-/// Purpose: Verify a full session: load, breakpoint, run, stop, steps, views, interrupt.
-/// Reference: Req: TP-010, plans/20261223_114633_periscope-egui-lldb-frontend.md
+/// Purpose: Verify a full QEMU session: load, breakpoint, run, stop, steps, views, interrupt.
+/// Reference: Req: TP-018, plans/20261231_211712_embed-e200-rs-emulator.md
 #[test]
 fn debug_session_in_qemu() {
     let _g = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
@@ -172,7 +172,7 @@ fn attach_to_running_qemu() {
 }
 
 /// Purpose: After a QEMU stop, inspect a scalar and an array window through the SB API worker.
-/// Reference: Req: TP-016, plans/20261231_201952_hover-variable-values.md
+/// Reference: Req: TP-018, plans/20261231_211712_embed-e200-rs-emulator.md
 /// Reference: Req: IRS-021, plans/20261231_201952_hover-variable-values.md
 #[test]
 fn inspect_after_qemu_stop() {
