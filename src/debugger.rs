@@ -260,7 +260,7 @@ impl Debugger {
         if self.has_breakpoint(file, line) {
             self.settings.breakpoints.retain(|b| !(b.file == file && b.line == line));
             if let Some(id) = self.bp_ids.remove(&(file.to_path_buf(), line)) {
-                self.request(serde_json::json!({"op": "breakpoint_delete", "id": id}), Kind::Quiet);
+                self.request(serde_json::json!({"op": "breakpoint_delete", "breakpoint": id}), Kind::Quiet);
             }
         } else {
             self.settings.breakpoints.push(Breakpoint { file: file.to_path_buf(), line });
@@ -640,7 +640,14 @@ impl Debugger {
                     ));
                 }
                 if let Some(id) = data.breakpoint {
-                    self.bp_ids.insert((file, line), id);
+                    /* Purpose: Drop a breakpoint whose set finished after the user had already cleared it.
+                     * Rationale: The set reply carries the LLDB number; without it a late reply would leave the breakpoint live.
+                     * Reference: Req: SSS-032, plans/20261223_114633_periscope-egui-lldb-frontend.md */
+                    if self.has_breakpoint(&file, line) {
+                        self.bp_ids.insert((file, line), id);
+                    } else {
+                        self.request(serde_json::json!({"op": "breakpoint_delete", "breakpoint": id}), Kind::Quiet);
+                    }
                 }
             }
             Kind::Backtrace => {

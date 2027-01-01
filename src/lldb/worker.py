@@ -151,8 +151,10 @@ class Worker:
                 "breakpoint": bp.GetID(),
                 "locations": bp.GetNumLocations(),
             }
+        # Purpose: Delete by the LLDB breakpoint number.
+        # Rationale: Every request already carries a sequence number in "id", so the breakpoint number uses its own field.
         if op == "breakpoint_delete":
-            ok = self.target.BreakpointDelete(int(req["id"]))
+            ok = self.target.BreakpointDelete(int(req["breakpoint"]))
             return {"ok": bool(ok)}
         if op == "connect":
             err = lldb.SBError()
