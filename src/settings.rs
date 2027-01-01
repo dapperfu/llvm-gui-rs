@@ -5,6 +5,9 @@ use std::path::{Path, PathBuf};
 
 pub const SETTINGS_FILE: &str = ".periscope.toml";
 pub const DEFAULT_REMOTE: &str = "localhost:1234";
+#[cfg(windows)]
+pub const DEFAULT_TOOLCHAIN: &str = r"C:\e200-toolchain";
+#[cfg(not(windows))]
 pub const DEFAULT_TOOLCHAIN: &str = "/opt/e200-toolchain";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -166,9 +169,43 @@ impl AppConfig {
         std::fs::write(path, toml::to_string_pretty(self).map_err(std::io::Error::other)?)
     }
 
+    /// Purpose: The toolchain binary, even when that folder is not on PATH.
+    /// Reference: Req: SSS-074, plans/20261231_202833_github-actions-deb-and-windows-exe.md
     pub fn tool(&self, name: &str) -> PathBuf {
-        self.toolchain.join("bin").join(name)
+        let mut path = self.toolchain.join("bin").join(name);
+        #[cfg(windows)]
+        if path.extension().is_none() {
+            path.set_extension("exe");
+        }
+        path
     }
+
+    /// Purpose: Find Python in the toolchain first, then on PATH.
+    /// Rationale: The e200 tools install under the default toolchain folder, which may not be on PATH.
+    /// Reference: Req: SSS-074, plans/20261231_202833_github-actions-deb-and-windows-exe.md
+    /// Reference: Req: IRS-001, plans/20261231_202833_github-actions-deb-and-windows-exe.md
+    pub fn python(&self) -> PathBuf {
+        python_in(&self.toolchain)
+    }
+}
+
+/// Python from TOOLCHAIN/bin or TOOLCHAIN/python, else the host interpreter name.
+pub fn python_in(toolchain: &Path) -> PathBuf {
+    let names: &[&str] = if cfg!(windows) { &["python.exe", "python3.exe"] } else { &["python3", "python"] };
+    for name in names {
+        let candidate = toolchain.join("bin").join(name);
+        if candidate.is_file() {
+            return candidate;
+        }
+    }
+    #[cfg(windows)]
+    {
+        let bundled = toolchain.join("python").join("python.exe");
+        if bundled.is_file() {
+            return bundled;
+        }
+    }
+    PathBuf::from(if cfg!(windows) { "python" } else { "python3" })
 }
 
 #[cfg(test)]
@@ -227,5 +264,31 @@ mod tests {
         let partial: AppConfig = toml::from_str("toolchain = \"/opt/e200-toolchain\"\n").unwrap();
         assert_eq!(partial.hover_delay_ms, 250);
         assert!(partial.hover_enabled);
+    }
+
+    /// Purpose: Default toolchain folders and tool paths do not depend on PATH.
+    /// Reference: Req: TP-020, plans/20261231_202833_github-actions-deb-and-windows-exe.md
+    /// Reference: Req: SSS-074, plans/20261231_202833_github-actions-deb-and-windows-exe.md
+    #[test]
+    fn default_toolchain_folder() {
+        let cfg = AppConfig::default();
+        assert_eq!(cfg.toolchain, PathBuf::from(DEFAULT_TOOLCHAIN));
+        #[cfg(windows)]
+        {
+            assert_eq!(DEFAULT_TOOLCHAIN, r"C:\e200-toolchain");
+            assert_eq!(cfg.tool("qemu-system-e200"), PathBuf::from(r"C:\e200-toolchain\bin\qemu-system-e200.exe"));
+        }
+        #[cfg(not(windows))]
+        {
+            assert_eq!(DEFAULT_TOOLCHAIN, "/opt/e200-toolchain");
+            assert_eq!(cfg.tool("qemu-system-e200"), PathBuf::from("/opt/e200-toolchain/bin/qemu-system-e200"));
+        }
+        let tmp = tempfile::tempdir().unwrap();
+        let bin = tmp.path().join("bin");
+        std::fs::create_dir(&bin).unwrap();
+        let py = if cfg!(windows) { "python.exe" } else { "python3" };
+        std::fs::write(bin.join(py), b"").unwrap();
+        assert_eq!(python_in(tmp.path()), bin.join(py));
+    }
     }
 }
