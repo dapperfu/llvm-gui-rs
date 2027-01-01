@@ -34,8 +34,8 @@
   <table>
     <tr><th>Command</th><th>Covers</th></tr>
     <tr><td><code>cargo test --lib</code></td><td>TP-001 to TP-005, plus the SB API worker session</td></tr>
-    <tr><td><code>cargo test --test e200_session</code></td><td>TP-010, TP-016 and TP-017, against the real LLDB and the linked e200-rs simulator</td></tr>
-    <tr><td><code>cargo test --test qemu_session</code></td><td>TP-011, TP-012 and TP-018, against the real LLDB and QEMU when qemu-system-e200 is present</td></tr>
+    <tr><td><code>cargo test --test e200_session</code></td><td>TP-010, TP-012, TP-016 and TP-017, against the real LLDB and the linked e200-rs simulator</td></tr>
+    <tr><td><code>cargo test --test qemu_session</code></td><td>TP-011 and TP-018, against the real LLDB and QEMU when qemu-system-e200 is present</td></tr>
     <tr><td><code>cargo test --test board_session</code></td><td>TP-013, on the DEVKIT when a probe is connected; does not flash</td></tr>
     <tr><td><code>cargo test --test helloworld2_hil</code></td><td>TP-014, HelloWorld2 flash, step, A2L watches, and OEM Connect</td></tr>
     <tr><td><code>tests/test_deb_name.sh</code></td><td>TP-020</td></tr>
