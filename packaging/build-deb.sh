@@ -37,9 +37,10 @@ Maintainer: $maint_name <$maint_email>
 Section: devel
 Priority: optional
 Depends: libc6, libgl1, libx11-6, libxkbcommon0, python3
-Description: egui frontend for LLDB on the e200 QEMU board
- Periscope debugs DEVKIT-MPC5744P firmware running in qemu-system-e200,
- using the LLDB SB API and Python bindings from /opt/e200-toolchain.
+Description: egui frontend for LLDB on the e200-rs board model
+ Periscope debugs DEVKIT-MPC5744P firmware running in the linked e200-rs
+ simulator, using the LLDB SB API and Python bindings from /opt/e200-toolchain.
+ QEMU remains an optional target.
 EOF
 mkdir -p dist
 fakeroot dpkg-deb --build "$stage" "dist/$file" >/dev/null
