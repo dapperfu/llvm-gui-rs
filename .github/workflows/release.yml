@@ -47,6 +47,8 @@ jobs:
           tests/test_deb_name.sh
           tests/test_releases_to_drop.sh
       - name: Build the package
+        # cargo build fetches the pinned e200-rs git crates. The default Run path
+        # does not need qemu-system-e200.
         run: packaging/build-deb.sh
       - name: Reject a missing or dirty package
         run: |
@@ -89,6 +91,8 @@ jobs:
             mingw-w64-ucrt-x86_64-nsis
             mingw-w64-ucrt-x86_64-binutils
       - name: Build the installer
+        # cargo build fetches the pinned e200-rs git crates. The default Run path
+        # does not need qemu-system-e200.
         run: |
           set -o pipefail
           mkdir -p dist
