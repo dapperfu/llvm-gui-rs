@@ -1,5 +1,5 @@
 //! Periscope: an egui frontend for LLDB, for DEVKIT-MPC5744P firmware running
-//! in the e200 QEMU board model.
+//! in the linked e200-rs board model. QEMU and OpenSDA remain selectable targets.
 
 pub mod child;
 pub mod debugger;
