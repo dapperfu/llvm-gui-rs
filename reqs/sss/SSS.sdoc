@@ -52,23 +52,43 @@ RELATIONS:
 [[/SECTION]]
 
 [[SECTION]]
-TITLE: QEMU
+TITLE: Board model
 
 [REQUIREMENT]
 UID: SSS-010
-TITLE: QEMU command line
+TITLE: e200-rs session
 STATEMENT: >>>
-On Run the software shall fork qemu-system-e200 with -M devkit-mpc5744p, -kernel set to the ELF, -S, -gdb tcp::PORT, -nographic, and the user's extra arguments.
+On Run with the e200-rs target the software shall load the ELF into an in-process DEVKIT-MPC5744P bench, leave the core halted before the first instruction, and listen for gdb-remote on 127.0.0.1 at the folder gdb port. The default gdb port for a new folder shall be 3333.
 <<<
 RELATIONS:
 - TYPE: Parent
   VALUE: SRS-004
 
 [REQUIREMENT]
+UID: SSS-011
+TITLE: QEMU command line
+STATEMENT: >>>
+On Run with the QEMU target the software shall fork qemu-system-e200 with -M devkit-mpc5744p, -kernel set to the ELF, -S, -gdb tcp::PORT, -nographic, and the user's extra arguments.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-004
+
+[REQUIREMENT]
+UID: SSS-012
+TITLE: OpenSDA UART
+STATEMENT: >>>
+During an e200-rs session the software shall capture edges on dut.PB2, decode 8N1 UART characters, and append the decoded text to the Target tab.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-021
+
+[REQUIREMENT]
 UID: SSS-013
 TITLE: Attach after Run
 STATEMENT: >>>
-After QEMU starts, the software shall connect LLDB to the gdb stub on that port and show the stop location.
+After the selected board model starts, the software shall connect LLDB to the gdb stub on that port and show the stop location.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -78,7 +98,7 @@ RELATIONS:
 UID: SSS-015
 TITLE: Session menu
 STATEMENT: >>>
-The software shall have a Session menu in the menu bar with Connect…, Disconnect and Launch QEMU. Connect… shall ask for HOST:PORT, prefilled with the folder's saved target or localhost:1234, and connect only when the user confirms.
+The software shall have a Session menu in the menu bar with Connect…, Disconnect and Launch. Launch shall start the selected target. Connect… shall ask for HOST:PORT, prefilled with the folder's saved remote or localhost:1234, and connect only when the user confirms.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -96,9 +116,9 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: SSS-017
-TITLE: QEMU tab while attached
+TITLE: Target tab while attached
 STATEMENT: >>>
-The software shall hide the QEMU tab while attached to a session it did not launch.
+The software shall hide the Target tab while attached to a session it did not launch.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -106,9 +126,9 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: SSS-014
-TITLE: QEMU output and lifetime
+TITLE: Target output and lifetime
 STATEMENT: >>>
-The software shall show QEMU's output in a QEMU tab, and kill QEMU when the user presses Stop Session or quits.
+The software shall show e200-rs status and UART, or QEMU output, in a Target tab, and shall end the owned e200-rs session or kill QEMU when the user presses Stop Session or quits.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -310,7 +330,7 @@ TITLE: Settings
 UID: SSS-050
 TITLE: Settings file
 STATEMENT: >>>
-The software shall store per-folder settings in .periscope.toml in the build folder: ELF name, breakpoints, remote target, gdb port, extra QEMU arguments, path maps, watches, and the OpenSDA target choice, probe, device, speed, extra server arguments and attach-only option.
+The software shall store per-folder settings in .periscope.toml in the build folder: ELF name, breakpoints, remote target, gdb port, extra QEMU arguments, path maps, watches, the target choice (e200, qemu or opensda), and the OpenSDA probe, device, speed, extra server arguments and attach-only option.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -357,7 +377,7 @@ TITLE: Errors
 UID: SSS-060
 TITLE: Error reporting
 STATEMENT: >>>
-A missing tool, a QEMU exit, a failed connect or an LLDB error line shall appear in the status bar and the Console tab with its original text.
+A missing tool, an e200-rs or QEMU exit, a failed connect or an LLDB error line shall appear in the status bar and the Console tab with its original text.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -372,7 +392,7 @@ TITLE: Hardware target
 UID: SSS-080
 TITLE: Target switch
 STATEMENT: >>>
-The toolbar shall offer a choice between the QEMU and OpenSDA targets, saved per folder. Run shall start the chosen target.
+The toolbar shall offer a choice among the e200-rs, QEMU and OpenSDA targets, saved per folder. The default for a new folder shall be e200-rs. Run shall start the chosen target.
 <<<
 RELATIONS:
 - TYPE: Parent
