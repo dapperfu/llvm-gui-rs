@@ -153,7 +153,8 @@ pub fn hover_at(line: &str, col: usize) -> Option<HoverHit> {
         return Some(HoverHit::Expr(expr));
     }
     if t.text == "[" || t.text == "]" {
-        if let Some(open) = enclosing_open(&tokens, ti) {
+        let open = if t.text == "[" { Some(ti) } else { matching_open(&tokens, ti) };
+        if let Some(open) = open {
             if open > 0 && tokens[open - 1].kind == TokenKind::Ident {
                 let name_i = open - 1;
                 let (lo, _) = grow_left(&tokens, name_i);
