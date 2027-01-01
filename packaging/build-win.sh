@@ -42,6 +42,7 @@ need cargo
 need rustc
 need makensis
 need objdump
+echo "build-win: rustc $(rustc --version) cargo $(cargo --version) gcc $(gcc -dumpmachine)"
 
 file=$(packaging/pkg-name.sh exe "$root")
 crate_version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
