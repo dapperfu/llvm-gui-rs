@@ -95,12 +95,41 @@ fn debug_session_in_qemu() {
     assert!(d.memory.contains("0x40000000:"), "memory: {}", d.memory);
 
     d.toggle_breakpoint(&main_c, 160);
+    settle(&mut d);
+    d.console_command("breakpoint list");
+    settle(&mut d);
+    assert!(
+        d.console.iter().any(|l| l.contains("No breakpoints")),
+        "breakpoint remained after delete: {:?}",
+        d.console
+    );
+
     d.continue_();
     wait(&mut d, "running", |d| d.state == State::Running);
     std::thread::sleep(Duration::from_millis(500));
     d.interrupt();
     wait(&mut d, "interrupt", |d| d.state == State::Stopped && !d.busy());
     assert!(!d.frames.is_empty());
+
+    // Purpose: A breakpoint on a line that runs again must stay gone after it is cleared.
+    // Rationale: main.c:160 is hit once, so Continue can leave it even when delete failed; a looping line cannot.
+    let (file, line) = d.location.clone().expect("stop location");
+    d.toggle_breakpoint(&file, line);
+    settle(&mut d);
+    d.continue_();
+    wait(&mut d, "loop breakpoint", |d| {
+        d.state == State::Stopped && d.location.as_ref().is_some_and(|(f, l)| f == &file && *l == line)
+    });
+    settle(&mut d);
+    d.toggle_breakpoint(&file, line);
+    settle(&mut d);
+    d.continue_();
+    wait(&mut d, "running after loop delete", |d| d.state == State::Running);
+    std::thread::sleep(Duration::from_millis(400));
+    d.poll();
+    assert_eq!(d.state, State::Running, "continue stopped again at {:?}: {}", d.location, d.status);
+    d.interrupt();
+    wait(&mut d, "interrupt after loop delete", |d| d.state == State::Stopped && !d.busy());
 
     d.stop_session();
     assert_eq!(d.state, State::Loaded);
