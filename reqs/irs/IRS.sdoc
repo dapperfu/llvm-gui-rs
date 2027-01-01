@@ -47,6 +47,18 @@ RELATIONS:
   VALUE: SSS-020
 
 [REQUIREMENT]
+UID: IRS-021
+TITLE: Inspect request
+STATEMENT: >>>
+Periscope shall send a structured inspect request with an expression, an optional centre index and the array span. The worker shall evaluate the expression on the selected frame with side effects off and reply with type, value, summary, kind, array length and window items, or the first few children of a struct or pointer. A failed evaluation shall return LLDB's error text.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SSS-034
+- TYPE: Parent
+  VALUE: SSS-046
+
+[REQUIREMENT]
 UID: IRS-010
 TITLE: QEMU executable
 STATEMENT: >>>
@@ -109,6 +121,18 @@ STATEMENT: >>>
 RELATIONS:
 - TYPE: Parent
   VALUE: SSS-050
+
+[REQUIREMENT]
+UID: IRS-022
+TITLE: User configuration format
+STATEMENT: >>>
+The user configuration file shall be TOML with keys toolchain, last_folder, hover_enabled, hover_delay_ms, array_span, font_size, theme ("dark" or "light") and refresh_on_stop. Missing keys shall take defaults: hover_enabled true, hover_delay_ms 250, array_span 5, theme dark, refresh_on_stop true.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SSS-051
+- TYPE: Parent
+  VALUE: SSS-053
 
 [REQUIREMENT]
 UID: IRS-030
