@@ -447,10 +447,44 @@ RELATIONS:
 UID: SSS-071
 TITLE: Package filename
 STATEMENT: >>>
-The package file shall be named periscope_YYYYMMDDHHMMSS.COMMIT.deb, with .+dirty before .deb when the worktree is dirty; the time is the committer date in UTC and COMMIT the first 12 hex digits of HEAD. Packaging shall fail without git metadata.
+The Debian and Windows package files shall be named periscope[-tag]~gitYYYYMMDD.COMMIT.deb and the same stem with .exe. The tag is included only when that exact commit is tagged, and automation tags ci-deb-* and ci-win-* are ignored. COMMIT is the first 12 hex digits of HEAD, the date is the committer date in UTC, and .dirty is appended when the worktree is dirty. Packaging shall fail without git metadata, when several tags remain on the commit, or when asked to use an ancestor tag.
 <<<
 RELATIONS:
 - TYPE: Parent
   VALUE: SRS-012
+- TYPE: Parent
+  VALUE: SRS-019
+
+[REQUIREMENT]
+UID: SSS-072
+TITLE: Windows install path
+STATEMENT: >>>
+The Windows installer shall install the binary as C:\e200-toolchain\bin\periscope.exe, add a Start menu shortcut, and provide an uninstaller. The default install folder shall be C:\e200-toolchain, and a silent install shall accept /S and /D=.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-019
+
+[REQUIREMENT]
+UID: SSS-073
+TITLE: GitHub Actions releases
+STATEMENT: >>>
+GitHub Actions shall build the .deb on Ubuntu and the .exe on Windows, using MSYS2 at C:\msys64 for Windows build dependencies. A push to main shall publish each package as its own release. The release page shall keep the two newest releases of each type and shall not delete releases that this automation did not publish.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-020
+
+[REQUIREMENT]
+UID: SSS-074
+TITLE: Default toolchain folders
+STATEMENT: >>>
+When the e200 tools are not on PATH, the software shall still look for them in the configured toolchain directory. That directory shall default to /opt/e200-toolchain on Linux and C:\e200-toolchain on Windows.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SRS-001
+- TYPE: Parent
+  VALUE: SRS-019
 
 [[/SECTION]]
