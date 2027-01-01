@@ -165,6 +165,28 @@ RELATIONS:
   VALUE: SSS-084
 
 [REQUIREMENT]
+UID: TP-015
+TITLE: Hover token and array window
+STATEMENT: >>>
+Unit test: tokenizing a C line finds identifiers and skips comments and strings; growing an expression yields SIUL2.GPDO[LED_RED_PIN].R and buf[i]; the array window clamps to the array bounds and highlights the centre index.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SSS-034
+
+[REQUIREMENT]
+UID: TP-016
+TITLE: Inspect after a QEMU stop
+STATEMENT: >>>
+Integration test: after a stop in QEMU, inspect of a known expression returns a value, and inspect of an array name returns a window of indexed items.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: SSS-034
+- TYPE: Parent
+  VALUE: IRS-021
+
+[REQUIREMENT]
 UID: TP-020
 TITLE: Package filename
 STATEMENT: >>>
@@ -178,13 +200,15 @@ RELATIONS:
 UID: TP-030
 TITLE: Interface inspection
 STATEMENT: >>>
-Manual test with screenshots: open the example folder, see Loaded, press Run, hit the breakpoint, and check each tab and key binding.
+Manual test with screenshots: open the example folder, see Loaded, press Run, hit the breakpoint, and check each tab and key binding. Hold the pointer on a source name and on a Locals name to see the value tooltip, including an array window. Open Settings with Ctrl+, and confirm mouse-over can be disabled.
 <<<
 RELATIONS:
 - TYPE: Parent
   VALUE: SSS-031
 - TYPE: Parent
   VALUE: SSS-032
+- TYPE: Parent
+  VALUE: SSS-034
 - TYPE: Parent
   VALUE: SSS-041
 - TYPE: Parent
@@ -193,3 +217,7 @@ RELATIONS:
   VALUE: SSS-043
 - TYPE: Parent
   VALUE: SSS-045
+- TYPE: Parent
+  VALUE: SSS-046
+- TYPE: Parent
+  VALUE: SSS-053
