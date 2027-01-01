@@ -24,7 +24,7 @@ C:\e200-toolchain\bin\periscope.exe C:\work\Hello_World_FreeRTOS</code></pre>
   <p>You can also start it with no argument and use <b>Open build folder…</b>. Periscope reopens the last folder you used. It picks the ELF named after the folder, or else the newest ELF, and you can switch ELFs from the toolbar. It finds the <code>.map</code> file with the same name and lists the sources on the left. Once LLDB has loaded the ELF, the status bar says <b>LOADED</b>.</p>
 
   <h2>2. Or attach to a running session</h2>
-  <p>If QEMU is already running with a gdb stub, for example started by a script or a test harness, open <b>Session &gt; Connect…</b>. Enter <code>HOST:PORT</code>; the default is <code>localhost:1234</code>, and the last value is saved for the folder. Periscope connects only when you confirm. It attaches with <code>SBTarget.ConnectRemote</code> using gdb-remote and leaves the target running; press <kbd>Shift</kbd>+<kbd>F5</kbd> to stop it. The QEMU tab is hidden, because Periscope has no output from a QEMU it did not start. <b>Disconnect</b> calls <code>SBProcess.Detach</code> and leaves that QEMU running.</p>
+  <p>If a gdb stub is already running, for example QEMU started by a script or <code>e200-sim gdb</code>, open <b>Session &gt; Connect…</b>. Enter <code>HOST:PORT</code>; the default is <code>localhost:1234</code>, and the last value is saved for the folder. Periscope connects only when you confirm. It attaches with <code>SBTarget.ConnectRemote</code> using gdb-remote and leaves the target running; press <kbd>Shift</kbd>+<kbd>F5</kbd> to stop it. The Target tab is hidden, because Periscope has no output from a session it did not start. <b>Disconnect</b> calls <code>SBProcess.Detach</code> and leaves that stub running.</p>
 
   <h2>Debug and flash the board over OpenSDA</h2>
   <p>Plug in the DEVKIT-MPC5744P and pick <b>OpenSDA</b> in the target box on the toolbar. The probe dropdown next to it lists the probes from <code>opensda-server -showhardware</code>. Press <b>⟳</b> after plugging a board in. When exactly one probe is connected it is chosen for you, and the choice is saved for the folder.</p>
@@ -39,9 +39,10 @@ C:\e200-toolchain\bin\periscope.exe C:\work\Hello_World_FreeRTOS</code></pre>
   <p>Click the gutter left of a line number, or click a line and press <kbd>F9</kbd>. You can set breakpoints before Run; they are created in LLDB straight away. The Breakpoints tab lists them all.</p>
 
   <h2>4. Run</h2>
-  <p><b>Run</b> (or <b>Session &gt; Launch QEMU</b>) forks QEMU as a child process:</p>
-  <pre><code>qemu-system-e200 -M devkit-mpc5744p -kernel APP.elf -S -gdb tcp::1234 -nographic -monitor none</code></pre>
-  <p>Then Periscope attaches LLDB with <code>SBTarget.ConnectRemote</code>. The core is halted at reset (<code>_start</code>). Press <kbd>F5</kbd> to run to your first breakpoint. QEMU's output, including the UART, appears in the Target tab. <b>Stop session</b> kills QEMU; quitting Periscope does too.</p>
+  <p>The default target is <b>e200-rs</b>. <b>Run</b> (or <b>Session &gt; Launch</b>) loads the ELF into the linked DEVKIT-MPC5744P model, holds the core at reset, and listens for gdb-remote on the folder gdb port (3333 for a new folder). Then Periscope attaches LLDB with <code>SBTarget.ConnectRemote</code>. The core is halted at reset (<code>_start</code>). Press <kbd>F5</kbd> to run to your first breakpoint. The Target tab shows simulator status and decoded UART text. OpenSDA UART is <code>dut.PB2</code> (LINFLEXD_0). The LINFlexD example transmits on <code>dut.PD9</code> (LINFLEXD_1). <b>Stop session</b> ends that simulator; quitting Periscope does too.</p>
+  <p>Pick <b>QEMU</b> to fork <code>qemu-system-e200</code> instead:</p>
+  <pre><code>qemu-system-e200 -M devkit-mpc5744p -kernel APP.elf -S -gdb tcp::PORT -nographic -monitor none</code></pre>
+  <p>QEMU output appears in the Target tab. Stop session kills that QEMU process.</p>
 
   <h2>Keys</h2>
   <table>
@@ -69,18 +70,18 @@ C:\e200-toolchain\bin\periscope.exe C:\work\Hello_World_FreeRTOS</code></pre>
     <tr><td>Call Stack</td><td>Frames from <code>SBThread</code>; click a frame to select it and open its source</td></tr>
     <tr><td>Breakpoints</td><td>Every breakpoint; click one to open it</td></tr>
     <tr><td>LLDB Console</td><td>Typed commands run through <code>HandleCommand</code>; worker errors also appear here</td></tr>
-    <tr><td>Target</td><td>The QEMU or GDB server command line and its output, and the flash output</td></tr>
+    <tr><td>Target</td><td>e200-rs status and UART, or the QEMU or GDB server command line and its output, and the flash output</td></tr>
     <tr><td>Map</td><td>The linker map file</td></tr>
   </table>
 
   <h2>Per-folder settings</h2>
   <p>Periscope saves its settings in <code>.periscope.toml</code> in the build folder:</p>
   <pre><code>elf = "Hello_World_FreeRTOS.elf"
-gdb_port = 1234
+gdb_port = 3333
 remote = "localhost:1234"
 qemu_extra_args = ["-icount", "shift=4,sleep=off"]
 watches = ["xTickCount"]
-target = "opensda"          # or "qemu"
+target = "e200"             # or "qemu" or "opensda"
 probe = "51746E56"
 device = "MPC5744P"
 speed_khz = 5000
@@ -94,7 +95,7 @@ line = 160
 [[path_maps]]
 from = "/build/in/container"
 to = "/projects/DEVKIT-MPC5744P-Examples"</code></pre>
-  <p class="note">If the ELF was built at a different path (for example in a container), add a path map under <b>Session settings</b>. It is passed to LLDB as <code>target.source-map</code>. Without it, breakpoints set by clicking a line will not resolve.</p>
+  <p class="note">If the ELF was built at a different path (for example in a container), add a path map under <b>Session settings</b>. It is passed to LLDB as <code>target.source-map</code>. Without it, breakpoints set by clicking a line will not resolve. Extra QEMU arguments apply only when the QEMU target is selected.</p>
   <p>The toolchain directory (default <code>/opt/e200-toolchain</code>), the last folder, mouse-over, hover delay, array span, monospace font size, theme, and refresh-on-stop are saved in <code>~/.config/periscope/config.toml</code>. Open <b>Session &gt; Settings…</b> or press <kbd>Ctrl</kbd>+<kbd>,</kbd> to change them.</p>
 
   <h2>Regenerating the docs</h2>
