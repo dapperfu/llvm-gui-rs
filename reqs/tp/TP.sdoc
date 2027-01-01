@@ -198,7 +198,7 @@ RELATIONS:
 UID: TP-017
 TITLE: UART text from e200-rs
 STATEMENT: >>>
-Integration test: after Hello_World_FreeRTOS runs in e200-rs, the Target log contains decoded UART text from dut.PB2.
+Integration test: after LINFlexD_UART_MPC5744P runs in e200-rs, the Target log contains decoded UART text from the transmit pad. Hello_World_FreeRTOS remains the debug-session example; it does not send UART.
 <<<
 RELATIONS:
 - TYPE: Parent
