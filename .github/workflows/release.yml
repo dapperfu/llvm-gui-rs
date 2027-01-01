@@ -65,6 +65,8 @@ jobs:
     name: Build Windows installer
     runs-on: windows-2025
     timeout-minutes: 60
+    env:
+      CARGO_TERM_COLOR: never
     defaults:
       run:
         shell: msys2 {0}
@@ -93,7 +95,10 @@ jobs:
           if ! packaging/build-win.sh 2>&1 | tee dist/win-build.log; then
             echo "::error::Windows installer build failed"
             # Public job pages hide the raw log; annotations stay visible.
-            tail -n 40 dist/win-build.log | while IFS= read -r line; do
+            grep -E 'error|Error|failed|FAILED' dist/win-build.log | tail -n 40 | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+            tail -n 20 dist/win-build.log | while IFS= read -r line; do
               echo "::error::${line}"
             done
             exit 1
