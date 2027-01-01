@@ -272,6 +272,7 @@ impl App {
         self.target_controls(ui, can_run);
         ui.separator();
         let hover = match self.dbg.settings.target {
+            Target::E200 => "Start the in-process e200-rs board halted and attach LLDB",
             Target::Qemu => "Fork QEMU halted and attach LLDB",
             Target::Opensda => "Start the OpenSDA GDB server and attach LLDB",
         };
@@ -293,8 +294,13 @@ impl App {
         ui.add_enabled_ui(idle, |ui| {
             let before = self.dbg.settings.target;
             egui::ComboBox::from_id_salt("target")
-                .selected_text(match before { Target::Qemu => "QEMU", Target::Opensda => "OpenSDA" })
+                .selected_text(match before {
+                    Target::E200 => "e200-rs",
+                    Target::Qemu => "QEMU",
+                    Target::Opensda => "OpenSDA",
+                })
                 .show_ui(ui, |ui| {
+                    ui.selectable_value(&mut self.dbg.settings.target, Target::E200, "e200-rs");
                     ui.selectable_value(&mut self.dbg.settings.target, Target::Qemu, "QEMU");
                     ui.selectable_value(&mut self.dbg.settings.target, Target::Opensda, "OpenSDA");
                 });
@@ -378,10 +384,12 @@ impl App {
                         self.dbg.save_settings();
                     }
                 });
-                ui.label("Extra QEMU arguments");
-                if ui.text_edit_singleline(&mut self.extra_args_text).lost_focus() {
-                    self.dbg.settings.qemu_extra_args = self.extra_args_text.split_whitespace().map(str::to_string).collect();
-                    self.dbg.save_settings();
+                if self.dbg.settings.target == Target::Qemu {
+                    ui.label("Extra QEMU arguments");
+                    if ui.text_edit_singleline(&mut self.extra_args_text).lost_focus() {
+                        self.dbg.settings.qemu_extra_args = self.extra_args_text.split_whitespace().map(str::to_string).collect();
+                        self.dbg.save_settings();
+                    }
                 }
                 /* Purpose: OpenSDA device, speed, server arguments and attach-only, saved per folder.
                  * Reference: Req: SSS-050, plans/20261223_231351_opensda-flash-and-probe-target.md
@@ -448,8 +456,8 @@ impl App {
         });
     }
 
-    /// Purpose: The menu bar: Session > Connect…, Disconnect and Launch QEMU.
-    /// Reference: Req: SSS-015, plans/20261223_160500_attach-tcp-remove-can.md
+    /// Purpose: The menu bar: Session > Connect…, Disconnect and Launch.
+    /// Reference: Req: SSS-015, plans/20261231_211712_embed-e200-rs-emulator.md
     fn menu_bar(&mut self, ui: &mut egui::Ui) {
         let st = self.dbg.state;
         let idle = matches!(st, State::Loaded | State::Exited);
@@ -464,7 +472,7 @@ impl App {
                     self.dbg.stop_session();
                 }
                 ui.separator();
-                if ui.add_enabled(idle, egui::Button::new("Launch QEMU")).on_hover_text("Fork qemu-system-e200 halted and attach").clicked() {
+                if ui.add_enabled(idle, egui::Button::new("Launch")).on_hover_text("Start the selected target halted and attach").clicked() {
                     self.dbg.run();
                 }
                 ui.separator();
