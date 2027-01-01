@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Periscope: LLDB frontend for the e200 QEMU board</title>
+<title>Periscope: LLDB frontend for the e200-rs board model</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -16,7 +16,7 @@
 </nav>
 <main>
   <h1>Periscope</h1>
-  <p class="lede">A view into a machine you cannot see: an egui debugger frontend for LLVM's LLDB, debugging DEVKIT-MPC5744P firmware running in the e200 fork of QEMU.</p>
+  <p class="lede">A view into a machine you cannot see: an egui debugger frontend for LLVM's LLDB, debugging DEVKIT-MPC5744P firmware running in the linked e200-rs simulator.</p>
 
   <figure>
     <img src="screenshots/overview.png" alt="Periscope stopped at a breakpoint in main.c, with VLE disassembly below">
@@ -25,7 +25,7 @@
 
   <div class="cards">
     <div class="card"><h3>LLDB engine</h3><p>Every debug action goes through the LLDB SB API, using <code>liblldb</code> and the Python bindings from the e200 toolchain.</p></div>
-    <div class="card"><h3>QEMU on Run</h3><p>Forks <code>qemu-system-e200 -M devkit-mpc5744p</code> halted, with a gdb stub, then attaches.</p></div>
+    <div class="card"><h3>e200-rs on Run</h3><p>Starts the linked DEVKIT-MPC5744P model halted, with a gdb stub, then attaches. QEMU remains an optional target.</p></div>
     <div class="card"><h3>Attach over TCP</h3><p><b>Session &gt; Connect…</b> attaches to a session that is already running, at <code>localhost:1234</code> by default.</p></div>
     <div class="card"><h3>Board over OpenSDA</h3><p>Pick a connected probe from the refreshable list, then debug the DEVKIT through the P&amp;E GDB server, or <b>Flash</b> it.</p></div>
     <div class="card"><h3>Familiar keys</h3><p><kbd>F5</kbd> <kbd>F9</kbd> <kbd>F10</kbd> <kbd>F11</kbd> <kbd>F12</kbd> work as in other IDEs.</p></div>
@@ -35,18 +35,19 @@
   <pre><code>  ┌──────────── Periscope (egui) ────────────┐
   │ source view · toolbar · tabs · settings  │
   │            debugger.rs (policy)          │
-  │   lldb/session.rs        qemu.rs         │
+  │   lldb/session.rs        e200.rs         │
   └──────┬───────────────────────┬───────────┘
-   JSON requests + SB events  fork, joined output
+   JSON requests + SB events  in-process gdb stub
          │                       │
-  Python SB API worker ── gdb-remote ── qemu-system-e200
-  (liblldb)          HOST:PORT         -M devkit-mpc5744p
-                                       (forked by Run, or already running)</code></pre>
+  Python SB API worker ── gdb-remote ── e200-rs Bench
+  (liblldb)          HOST:PORT         DEVKIT-MPC5744P
+                                       (started by Run; QEMU remains optional)</code></pre>
   <p>Periscope starts a Python worker that loads <code>liblldb</code> from the e200 toolchain and drives LLDB through the SB API. Each request finishes when the worker returns its JSON result. Running, stopped and exited come from <code>SBProcess</code> events. After each stop, Periscope reads frame index, PC, function, file and line from <code>SBFrame</code>. The LLDB Console can still run typed commands through <code>HandleCommand</code>. Disassembly comes from <code>llvm-objdump</code>, because LLDB 24 does not decode most VLE instructions.</p>
 
   <h2>Known limits</h2>
   <ul>
     <li>LLDB 24 does not unwind out of VLE leaf functions, so their call stack shows one frame.</li>
+    <li>On the e200-rs stub, LLDB step-over currently enters a call, and step-out cannot plant a return breakpoint.</li>
     <li>Breakpoints are software breakpoints. Hardware breakpoints come with HIL testing.</li>
     <li>If the ELF was built in another folder, add a source path map, or breakpoints will not resolve. Periscope warns when that happens.</li>
   </ul>
