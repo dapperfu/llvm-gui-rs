@@ -25,10 +25,12 @@ need() {
         echo "  pacman -S --needed git mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-rust mingw-w64-ucrt-x86_64-nsis mingw-w64-ucrt-x86_64-binutils" >&2
         exit 1
     fi
-    case $(command -v "$1") in
-        "$msys"/*) ;;
+    found=$(command -v "$1")
+    win=$(cygpath -w "$found" 2>/dev/null || printf '%s' "$found")
+    case $win in
+        [Cc]:\\msys64\\*|[Cc]:/msys64/*) ;;
         *)
-            echo "build-win: $1 is $(command -v "$1"), not under C:\\msys64" >&2
+            echo "build-win: $1 is $found, not under C:\\msys64" >&2
             exit 1
             ;;
     esac
