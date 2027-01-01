@@ -4,6 +4,7 @@
 use crate::disasm;
 use crate::lldb::parse::Frame;
 use crate::lldb::session::{ArrayItem, Event, InspectChild, ProcessEvent, Reply, Session};
+use crate::e200::{E200, E200Config};
 use crate::opensda::{self, BoardConfig, FlashEvent, Probe, Server};
 use crate::project::{self, Project};
 use crate::qemu::{self, Qemu, QemuConfig};
@@ -93,6 +94,7 @@ pub struct Debugger {
     connect_target: String,
     bp_ids: HashMap<(PathBuf, u32), u32>,
     session: Option<Session>,
+    e200: Option<E200>,
     qemu: Option<Qemu>,
     pending: HashMap<u64, Kind>,
     connect_started: Option<Instant>,
@@ -144,6 +146,7 @@ impl Debugger {
             connect_target: String::new(),
             bp_ids: HashMap::new(),
             session: None,
+            e200: None,
             qemu: None,
             pending: HashMap::new(),
             connect_started: None,
@@ -300,9 +303,10 @@ impl Debugger {
         self.save_settings();
     }
 
-    /// Purpose: Fork QEMU halted and attach LLDB to its gdb stub.
-    /// Reference: Req: SSS-010, plans/20261223_114633_periscope-egui-lldb-frontend.md
-    /// Reference: Req: SSS-013, plans/20261223_114633_periscope-egui-lldb-frontend.md
+    /// Purpose: Start the selected board model halted and attach LLDB to its gdb stub.
+    /// Reference: Req: SSS-010, plans/20261231_211712_embed-e200-rs-emulator.md
+    /// Reference: Req: SSS-011, plans/20261231_211712_embed-e200-rs-emulator.md
+    /// Reference: Req: SSS-013, plans/20261231_211712_embed-e200-rs-emulator.md
     pub fn run(&mut self) {
         if self.state != State::Loaded && self.state != State::Exited {
             return;
@@ -311,6 +315,37 @@ impl Debugger {
             self.run_board();
             return;
         }
+        if self.settings.target == Target::Qemu {
+            self.run_qemu();
+            return;
+        }
+        self.run_e200();
+    }
+
+    /// Purpose: Load the ELF into the linked e200-rs bench and listen for LLDB.
+    /// Reference: Req: SSS-010, plans/20261231_211712_embed-e200-rs-emulator.md
+    /// Reference: Req: IRS-010, plans/20261231_211712_embed-e200-rs-emulator.md
+    fn run_e200(&mut self) {
+        let Some(elf) = self.elf().map(Path::to_path_buf) else { return };
+        let cfg = E200Config { elf, gdb_port: self.settings.gdb_port };
+        match E200::spawn(&cfg) {
+            Ok(sim) => {
+                self.qemu_command = sim.command_line.clone();
+                push_capped(&mut self.qemu_log, format!("$ {}", sim.command_line));
+                self.e200 = Some(sim);
+                self.connect_target = format!("127.0.0.1:{}", self.settings.gdb_port);
+                self.state = State::Connecting;
+                self.connect_started = Some(Instant::now());
+                self.connect_retry_at = Some(Instant::now() + CONNECT_RETRY);
+                self.status = "Starting e200-rs".into();
+            }
+            Err(e) => self.fail(format!("cannot start e200-rs: {e}")),
+        }
+    }
+
+    /// Purpose: Fork QEMU halted and attach LLDB to its gdb stub.
+    /// Reference: Req: SSS-011, plans/20261231_211712_embed-e200-rs-emulator.md
+    fn run_qemu(&mut self) {
         let Some(elf) = self.elf().map(Path::to_path_buf) else { return };
         let cfg = QemuConfig {
             elf,
@@ -412,8 +447,8 @@ impl Debugger {
         self.flash_job = Some(opensda::flash(self.tool(opensda::OBJCOPY), self.tool(opensda::FLASHER), elf, cfg));
     }
 
-    /// Purpose: Retry gdb-remote until QEMU has opened its port.
-    /// Reference: Req: IRS-011, plans/20261223_114633_periscope-egui-lldb-frontend.md
+    /// Purpose: Retry gdb-remote until the owned stub has opened its port.
+    /// Reference: Req: IRS-011, plans/20261231_211712_embed-e200-rs-emulator.md
     fn try_connect(&mut self) {
         self.connect_retry_at = None;
         let target = self.connect_target.clone();
@@ -478,7 +513,7 @@ impl Debugger {
 
     /// True while a target is behind LLDB: QEMU that Periscope started, or an attached session.
     fn target_live(&self) -> bool {
-        self.qemu.is_some() || self.server.is_some() || self.attached
+        self.e200.is_some() || self.qemu.is_some() || self.server.is_some() || self.attached
     }
 
     /// Purpose: End the target session: kill the process in LLDB and QEMU itself, or only detach from a session Periscope did not start.
@@ -491,6 +526,9 @@ impl Debugger {
             self.request(serde_json::json!({"op": op}), Kind::Quiet);
         }
         self.attached = false;
+        if self.e200.take().is_some() {
+            push_capped(&mut self.qemu_log, "e200-rs stopped".into());
+        }
         if self.qemu.take().is_some() {
             push_capped(&mut self.qemu_log, "QEMU stopped".into());
         }
@@ -816,6 +854,22 @@ impl Debugger {
         }
         let mut lines = Vec::new();
         let mut ended = None;
+        if let Some(sim) = self.e200.as_mut() {
+            lines.extend(sim.output.try_iter());
+            ended = sim.exit_status();
+        }
+        for l in lines {
+            push_capped(&mut self.qemu_log, l);
+        }
+        if let Some(st) = ended {
+            self.e200 = None;
+            self.fail(format!("e200-rs exited: {st}"));
+            if self.session.is_some() {
+                self.state = State::Loaded;
+            }
+        }
+        let mut lines = Vec::new();
+        let mut ended = None;
         if let Some(q) = self.qemu.as_mut() {
             lines.extend(q.output.try_iter());
             ended = q.exit_status();
@@ -886,6 +940,7 @@ impl Debugger {
 
 impl Drop for Debugger {
     fn drop(&mut self) {
+        self.e200 = None;
         self.qemu = None;
         self.server = None;
         self.session = None;
