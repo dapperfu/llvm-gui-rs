@@ -113,3 +113,20 @@ TITLE: Flash the board
 STATEMENT: >>>
 Periscope shall program the selected ELF into the flash of the board behind the chosen OpenSDA probe when the user presses Flash and confirms the erase.
 <<<
+
+[REQUIREMENT]
+UID: SRS-017
+TITLE: Hold to inspect a value
+STATEMENT: >>>
+While the target is stopped, Periscope shall show the value of a variable when the user holds the pointer on its name in the source view or in the Locals and Watch tab. For an array name the tooltip shall list a window of indexed elements, highlighting the centre index.
+<<<
+RATIONALE: >>>
+Firmware debugging needs the live value without adding a watch for every name on the line.
+<<<
+
+[REQUIREMENT]
+UID: SRS-018
+TITLE: User settings window
+STATEMENT: >>>
+Periscope shall offer a Settings window for hover inspection, display, toolchain and refresh options, opened with Ctrl+, or from the Session menu, and shall remember those choices for the user.
+<<<
