@@ -13,6 +13,11 @@ toml = "0.9"
 dirs = "6"
 png = "0.17"
 serde_json = "1"
+sim-board = { git = "https://github.com/dapperfu/e200-rs.git", rev = "bff650dfbf78ddf2a868755dcec7dc7687a2117b" }
+sim-mcu = { git = "https://github.com/dapperfu/e200-rs.git", rev = "bff650dfbf78ddf2a868755dcec7dc7687a2117b" }
+e200-debug = { git = "https://github.com/dapperfu/e200-rs.git", rev = "bff650dfbf78ddf2a868755dcec7dc7687a2117b" }
+sim-kernel = { git = "https://github.com/dapperfu/e200-rs.git", rev = "bff650dfbf78ddf2a868755dcec7dc7687a2117b" }
+sim-nets = { git = "https://github.com/dapperfu/e200-rs.git", rev = "bff650dfbf78ddf2a868755dcec7dc7687a2117b" }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
