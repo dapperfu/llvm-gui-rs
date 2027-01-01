@@ -23,7 +23,7 @@ VIProductVersion "${VERSION}.0"
 VIAddVersionKey ProductName "Periscope"
 VIAddVersionKey ProductVersion "${VERSION}"
 VIAddVersionKey FileVersion "${VERSION}"
-VIAddVersionKey FileDescription "Periscope installer"
+VIAddVersionKey FileDescription "Periscope installer for LLDB debugging of DEVKIT-MPC5744P firmware in the linked e200-rs simulator"
 VIAddVersionKey LegalCopyright "MIT License"
 
 !define MUI_FINISHPAGE_RUN "$INSTDIR\bin\periscope.exe"
