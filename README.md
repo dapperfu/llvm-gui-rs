@@ -31,16 +31,29 @@ cargo build --release
 target/release/periscope /projects/DEVKIT-MPC5744P-Examples/examples/basics/Hello_World_FreeRTOS
 ```
 
-Requires `/opt/e200-toolchain` with `liblldb`, the LLDB Python bindings,
+Requires the e200 toolchain with `liblldb`, the LLDB Python bindings,
 `powerpc-unknown-eabi-llvm-objdump`, `powerpc-unknown-eabi-llvm-objcopy`,
-`qemu-system-e200`, `opensda` and `opensda-server`, plus `python3`.
+`qemu-system-e200`, `opensda` and `opensda-server`, plus Python.
+Those tools are looked up in `/opt/e200-toolchain` on Linux and
+`C:\e200-toolchain` on Windows, even when those folders are not on `PATH`.
 
 ## Package
 
 ```sh
-packaging/build-deb.sh      # dist/periscope_<YYYYMMDDHHMMSS>.<commit>[.+dirty].deb
-sudo apt install ./dist/periscope_*.deb   # installs /opt/e200-toolchain/bin/periscope
+packaging/build-deb.sh      # dist/periscope[~gitYYYYMMDD.commit].deb
+sudo apt install ./dist/periscope*.deb   # installs /opt/e200-toolchain/bin/periscope
 ```
+
+Windows, from an MSYS2 UCRT64 shell, with MSYS2 at `C:\msys64`:
+
+```sh
+pacman -S --needed git mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-rust mingw-w64-ucrt-x86_64-nsis mingw-w64-ucrt-x86_64-binutils
+packaging/build-win.sh      # dist/periscope[~gitYYYYMMDD.commit].exe
+```
+
+The installer defaults to `C:\e200-toolchain`. GitHub Actions builds both
+packages; a push to `main` publishes each as its own release and keeps the
+newest two releases of each type.
 
 ## Test
 
@@ -48,6 +61,7 @@ sudo apt install ./dist/periscope_*.deb   # installs /opt/e200-toolchain/bin/per
 cargo test                     # unit tests, plus QEMU integration tests when the toolchain is present
 cargo test --test board_session --test helloworld2_hil   # DEVKIT HIL when a probe is connected
 tests/test_deb_name.sh         # package filename rules
+tests/test_releases_to_drop.sh # keep two releases of each type
 ```
 
 ## Docs
