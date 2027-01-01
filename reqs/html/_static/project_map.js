@@ -7,7 +7,7 @@ window.StrictDoc.project.map = {
 
   {"_LINK":"None-Periscope-System-Requirements" },
 
-  {"_LINK":"f69e5e5a85244cb99f2327b724d0c765" },
+  {"_LINK":"638ee70e4a964bad9b1be2d105393473" },
 
   {"UID":"SRS-001","_LINK":"SRS-001" },
 
@@ -45,13 +45,15 @@ window.StrictDoc.project.map = {
 
   {"UID":"SRS-019","_LINK":"SRS-019" },
 
-  {"UID":"SRS-020","_LINK":"SRS-020" }, ],
+  {"UID":"SRS-020","_LINK":"SRS-020" },
+
+  {"UID":"SRS-021","_LINK":"SRS-021" }, ],
  "sss/SSS.sdoc.html": [
 
 
   {"_LINK":"None-Periscope-Software-Requirements" },
 
-  {"_LINK":"f210cbed338d440898219c86840a6a76" },
+  {"_LINK":"897b98fef4e040da85decb33f52ddbdd" },
 
   {"_LINK":"1-Build-folder" },
 
@@ -63,9 +65,13 @@ window.StrictDoc.project.map = {
 
   {"UID":"SSS-004","_LINK":"SSS-004" },
 
-  {"_LINK":"2-QEMU" },
+  {"_LINK":"2-Board-model" },
 
   {"UID":"SSS-010","_LINK":"SSS-010" },
+
+  {"UID":"SSS-011","_LINK":"SSS-011" },
+
+  {"UID":"SSS-012","_LINK":"SSS-012" },
 
   {"UID":"SSS-013","_LINK":"SSS-013" },
 
@@ -161,7 +167,7 @@ window.StrictDoc.project.map = {
 
   {"_LINK":"None-Periscope-Interface-Requirements" },
 
-  {"_LINK":"765a3912769248c4995b3f3afbabd318" },
+  {"_LINK":"f5e70058edad4cbea576099bee5fc850" },
 
   {"UID":"IRS-001","_LINK":"IRS-001" },
 
@@ -174,6 +180,8 @@ window.StrictDoc.project.map = {
   {"UID":"IRS-021","_LINK":"IRS-021" },
 
   {"UID":"IRS-010","_LINK":"IRS-010" },
+
+  {"UID":"IRS-012","_LINK":"IRS-012" },
 
   {"UID":"IRS-011","_LINK":"IRS-011" },
 
@@ -193,7 +201,7 @@ window.StrictDoc.project.map = {
 
   {"_LINK":"None-Periscope-Test-Plan" },
 
-  {"_LINK":"802c6b2ac9ee4b53ac4db173e2f168b5" },
+  {"_LINK":"24474308bbc14b6a93547f1374221d72" },
 
   {"UID":"TP-001","_LINK":"TP-001" },
 
@@ -220,6 +228,10 @@ window.StrictDoc.project.map = {
   {"UID":"TP-015","_LINK":"TP-015" },
 
   {"UID":"TP-016","_LINK":"TP-016" },
+
+  {"UID":"TP-017","_LINK":"TP-017" },
+
+  {"UID":"TP-018","_LINK":"TP-018" },
 
   {"UID":"TP-020","_LINK":"TP-020" },
 
