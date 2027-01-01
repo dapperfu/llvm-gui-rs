@@ -118,8 +118,10 @@ mod tests {
             fs::create_dir(root.join(d)).unwrap();
             fs::write(root.join(d).join("main.c"), "").unwrap();
         }
+        #[cfg(unix)]
         std::os::unix::fs::symlink(root.join("src"), root.join("alias")).unwrap();
         let p = Project { sources: vec![root.join("lib/main.c"), root.join("src/main.c")], ..Default::default() };
+        #[cfg(unix)]
         assert_eq!(p.same_file(&root.join("alias/main.c")), Some(root.join("src/main.c")));
         assert_eq!(p.same_file(Path::new("/gone/build/src/main.c")), Some(root.join("src/main.c")));
         assert_eq!(p.same_file(Path::new("/gone/other/main.c")), None);
