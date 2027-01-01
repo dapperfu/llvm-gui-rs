@@ -290,5 +290,4 @@ mod tests {
         std::fs::write(bin.join(py), b"").unwrap();
         assert_eq!(python_in(tmp.path()), bin.join(py));
     }
-    }
 }
