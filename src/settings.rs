@@ -17,14 +17,17 @@ pub struct Breakpoint {
 }
 
 /// Purpose: Which target Run starts.
-/// Reference: Req: SSS-080, plans/20261223_231351_opensda-flash-and-probe-target.md
+/// Reference: Req: SSS-080, plans/20261231_211712_embed-e200-rs-emulator.md
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Target {
     #[default]
+    E200,
     Qemu,
     Opensda,
 }
+
+pub const DEFAULT_GDB_PORT: u16 = 3333;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PathMap {
@@ -63,13 +66,13 @@ impl Default for ProjectSettings {
     fn default() -> Self {
         Self {
             elf: None,
-            gdb_port: 1234,
+            gdb_port: DEFAULT_GDB_PORT,
             remote: DEFAULT_REMOTE.into(),
             qemu_extra_args: Vec::new(),
             breakpoints: Vec::new(),
             path_maps: Vec::new(),
             watches: Vec::new(),
-            target: Target::Qemu,
+            target: Target::E200,
             probe: None,
             device: crate::opensda::DEFAULT_DEVICE.into(),
             speed_khz: crate::opensda::DEFAULT_SPEED_KHZ,
@@ -241,6 +244,11 @@ mod tests {
         assert_eq!(ProjectSettings::load(tmp.path()), s);
         std::fs::write(tmp.path().join(SETTINGS_FILE), "gdb_port = 9\nfuture_key = 1\n").unwrap();
         assert_eq!(ProjectSettings::load(tmp.path()).gdb_port, 9);
+        let d = ProjectSettings::default();
+        assert_eq!(d.target, Target::E200);
+        assert_eq!(d.gdb_port, DEFAULT_GDB_PORT);
+        let qemu: ProjectSettings = toml::from_str("target = \"qemu\"\n").unwrap();
+        assert_eq!(qemu.target, Target::Qemu);
     }
 
     /// Purpose: Verify path map prefix rewriting.
