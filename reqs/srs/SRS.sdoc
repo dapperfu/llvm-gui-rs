@@ -83,7 +83,7 @@ Periscope shall save breakpoints, the remote target, QEMU options and path maps 
 UID: SRS-012
 TITLE: Debian package
 STATEMENT: >>>
-Periscope shall be distributed as a Debian package that installs into /opt/e200-toolchain.
+Periscope shall be distributed as a Debian package that installs into /opt/e200-toolchain. The package filename shall follow the Git provenance rule for Debian packages.
 <<<
 
 [REQUIREMENT]
@@ -129,4 +129,18 @@ UID: SRS-018
 TITLE: User settings window
 STATEMENT: >>>
 Periscope shall offer a Settings window for hover inspection, display, toolchain and refresh options, opened with Ctrl+, or from the Session menu, and shall remember those choices for the user.
+<<<
+
+[REQUIREMENT]
+UID: SRS-019
+TITLE: Windows package
+STATEMENT: >>>
+Periscope shall be distributed as a Windows installer that installs into C:\e200-toolchain, with a Start menu shortcut and an uninstaller. The installer filename shall follow the same Git provenance rule as the Debian package, with the .exe extension.
+<<<
+
+[REQUIREMENT]
+UID: SRS-020
+TITLE: GitHub Actions releases
+STATEMENT: >>>
+GitHub Actions shall build the Ubuntu .deb and the Windows .exe. A push to main shall publish each package as its own GitHub release, and the release page shall keep the two newest releases of each type.
 <<<
