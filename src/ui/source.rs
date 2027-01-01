@@ -152,7 +152,11 @@ impl SourceView {
                 dbg.inspect(expr, true, index_expr.as_deref(), dbg.config.array_span);
             }
         }
-        if let Some(h) = dbg.hover.clone() {
+        let want = match &hit {
+            HoverHit::Expr(e) => e.as_str(),
+            HoverHit::Array { expr, .. } => expr.as_str(),
+        };
+        if let Some(h) = dbg.hover.clone().filter(|h| h.expr == want) {
             paint_hover_tooltip(ui.ctx(), &h);
         } else {
             ui.ctx().request_repaint();
