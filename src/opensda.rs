@@ -1,7 +1,7 @@
 //! The board over OpenSDA: probe discovery, the P&E GDB server as a child, and flashing.
 
+use crate::child::{self, KillJob};
 use std::io::{BufRead, BufReader, Read};
-use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -103,17 +103,12 @@ pub fn flash_args(cfg: &BoardConfig, hex: &Path) -> Vec<String> {
 }
 
 /// Spawn with stdout and stderr joined, read line by line into a channel; dies with Periscope.
-fn spawn_joined(bin: &Path, argv: &[String], tx: Sender<String>) -> std::io::Result<Child> {
+fn spawn_joined(bin: &Path, argv: &[String], tx: Sender<String>) -> std::io::Result<(Child, KillJob)> {
     let (read, write) = std::io::pipe()?;
     let mut cmd = Command::new(bin);
     /* Purpose: Kill the child when Periscope dies, so it never keeps the probe or the port.
      * Reference: Req: SSS-082, plans/20261223_231351_opensda-flash-and-probe-target.md */
-    unsafe {
-        cmd.pre_exec(|| {
-            libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL);
-            Ok(())
-        });
-    }
+    child::prepare(&mut cmd);
     let child = cmd
         .args(argv)
         .stdin(Stdio::null())
@@ -121,9 +116,10 @@ fn spawn_joined(bin: &Path, argv: &[String], tx: Sender<String>) -> std::io::Res
         .stderr(write)
         .spawn()
         .map_err(|e| std::io::Error::new(e.kind(), format!("{}: {e}", bin.display())))?;
+    let kill = KillJob::attach(&child)?;
     drop(cmd);
     thread::Builder::new().name("opensda-reader".into()).spawn(move || read_lines(read, tx))?;
-    Ok(child)
+    Ok((child, kill))
 }
 
 fn read_lines(read: impl Read, tx: Sender<String>) {
@@ -136,6 +132,7 @@ fn read_lines(read: impl Read, tx: Sender<String>) {
 
 pub struct Server {
     child: Child,
+    _kill: KillJob,
     pub output: Receiver<String>,
     pub command_line: String,
 }
@@ -146,8 +143,8 @@ impl Server {
     pub fn spawn(server: &Path, cfg: &BoardConfig) -> std::io::Result<Self> {
         let argv = server_args(cfg);
         let (tx, output) = mpsc::channel();
-        let child = spawn_joined(server, &argv, tx)?;
-        Ok(Self { child, output, command_line: format!("{} {}", server.display(), argv.join(" ")) })
+        let (child, kill) = spawn_joined(server, &argv, tx)?;
+        Ok(Self { child, _kill: kill, output, command_line: format!("{} {}", server.display(), argv.join(" ")) })
     }
 
     /// None while running, else how it ended.
@@ -208,7 +205,7 @@ fn convert_and_flash(objcopy: &Path, flasher: &Path, elf: &Path, hex: &Path, cfg
     let argv = flash_args(cfg, hex);
     say(format!("$ {} {}", flasher.display(), argv.join(" ")));
     let (ltx, lrx) = mpsc::channel();
-    let mut child = spawn_joined(flasher, &argv, ltx).map_err(|e| e.to_string())?;
+    let (mut child, _kill) = spawn_joined(flasher, &argv, ltx).map_err(|e| e.to_string())?;
     for l in lrx {
         say(l);
     }
