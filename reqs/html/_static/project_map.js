@@ -7,7 +7,7 @@ window.StrictDoc.project.map = {
 
   {"_LINK":"None-Periscope-System-Requirements" },
 
-  {"_LINK":"b28d56efc63f41fdbcfed41378f11321" },
+  {"_LINK":"77d45ead91a2467891874e770894613a" },
 
   {"UID":"SRS-001","_LINK":"SRS-001" },
 
@@ -37,13 +37,17 @@ window.StrictDoc.project.map = {
 
   {"UID":"SRS-015","_LINK":"SRS-015" },
 
-  {"UID":"SRS-016","_LINK":"SRS-016" }, ],
+  {"UID":"SRS-016","_LINK":"SRS-016" },
+
+  {"UID":"SRS-017","_LINK":"SRS-017" },
+
+  {"UID":"SRS-018","_LINK":"SRS-018" }, ],
  "sss/SSS.sdoc.html": [
 
 
   {"_LINK":"None-Periscope-Software-Requirements" },
 
-  {"_LINK":"cdde7bdfe6e9435e8134afa5da009353" },
+  {"_LINK":"e0c41ce6a9e04193ba4f33f271897f82" },
 
   {"_LINK":"1-Build-folder" },
 
@@ -91,6 +95,8 @@ window.StrictDoc.project.map = {
 
   {"UID":"SSS-033","_LINK":"SSS-033" },
 
+  {"UID":"SSS-034","_LINK":"SSS-034" },
+
   {"_LINK":"5-Tabs" },
 
   {"UID":"SSS-040","_LINK":"SSS-040" },
@@ -105,6 +111,8 @@ window.StrictDoc.project.map = {
 
   {"UID":"SSS-045","_LINK":"SSS-045" },
 
+  {"UID":"SSS-046","_LINK":"SSS-046" },
+
   {"_LINK":"6-Settings" },
 
   {"UID":"SSS-050","_LINK":"SSS-050" },
@@ -112,6 +120,8 @@ window.StrictDoc.project.map = {
   {"UID":"SSS-051","_LINK":"SSS-051" },
 
   {"UID":"SSS-052","_LINK":"SSS-052" },
+
+  {"UID":"SSS-053","_LINK":"SSS-053" },
 
   {"_LINK":"7-Errors" },
 
@@ -141,7 +151,7 @@ window.StrictDoc.project.map = {
 
   {"_LINK":"None-Periscope-Interface-Requirements" },
 
-  {"_LINK":"8638c1bf25d64fd896d229d5f72b696b" },
+  {"_LINK":"79111e1c55f34042bf231dab156d969f" },
 
   {"UID":"IRS-001","_LINK":"IRS-001" },
 
@@ -150,6 +160,8 @@ window.StrictDoc.project.map = {
   {"UID":"IRS-003","_LINK":"IRS-003" },
 
   {"UID":"IRS-004","_LINK":"IRS-004" },
+
+  {"UID":"IRS-021","_LINK":"IRS-021" },
 
   {"UID":"IRS-010","_LINK":"IRS-010" },
 
@@ -163,13 +175,15 @@ window.StrictDoc.project.map = {
 
   {"UID":"IRS-020","_LINK":"IRS-020" },
 
+  {"UID":"IRS-022","_LINK":"IRS-022" },
+
   {"UID":"IRS-030","_LINK":"IRS-030" }, ],
  "tp/TP.sdoc.html": [
 
 
   {"_LINK":"None-Periscope-Test-Plan" },
 
-  {"_LINK":"f2a0730b63d14fc6801f1a16b4c9e4fb" },
+  {"_LINK":"62ce67a756b04ed98d0e91e493da9a98" },
 
   {"UID":"TP-001","_LINK":"TP-001" },
 
@@ -192,6 +206,10 @@ window.StrictDoc.project.map = {
   {"UID":"TP-013","_LINK":"TP-013" },
 
   {"UID":"TP-014","_LINK":"TP-014" },
+
+  {"UID":"TP-015","_LINK":"TP-015" },
+
+  {"UID":"TP-016","_LINK":"TP-016" },
 
   {"UID":"TP-020","_LINK":"TP-020" },
 
