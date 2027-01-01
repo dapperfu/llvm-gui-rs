@@ -54,6 +54,48 @@ pub struct Reply {
     pub event: Option<String>,
     #[serde(default)]
     pub why: Option<String>,
+    #[serde(default)]
+    pub expr: Option<String>,
+    #[serde(default)]
+    #[serde(rename = "type")]
+    pub type_name: Option<String>,
+    #[serde(default)]
+    pub value: Option<String>,
+    #[serde(default)]
+    pub summary: Option<String>,
+    #[serde(default)]
+    pub kind: Option<String>,
+    #[serde(default)]
+    pub length: Option<u32>,
+    #[serde(default)]
+    pub center: Option<i64>,
+    #[serde(default)]
+    pub items: Vec<ArrayItem>,
+    #[serde(default)]
+    pub children: Vec<InspectChild>,
+}
+
+/// One element of an array hover window.
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct ArrayItem {
+    #[serde(default)]
+    pub index: i64,
+    #[serde(default)]
+    pub value: String,
+    #[serde(default)]
+    pub highlight: bool,
+}
+
+/// One field or pointee shown under a struct or pointer hover.
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct InspectChild {
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    #[serde(rename = "type")]
+    pub type_name: String,
+    #[serde(default)]
+    pub value: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
