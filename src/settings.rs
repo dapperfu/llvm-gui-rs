@@ -104,18 +104,45 @@ pub fn apply_maps(maps: &[PathMap], path: &str) -> PathBuf {
     PathBuf::from(path)
 }
 
-/// Purpose: Remember the last folder and toolchain between runs.
+/// Purpose: Dark or light colours for the whole window.
+/// Reference: Req: SSS-053, plans/20261231_201952_hover-variable-values.md
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Theme {
+    #[default]
+    Dark,
+    Light,
+}
+
+/// Purpose: Remember the last folder, toolchain, and user display options between runs.
 /// Reference: Req: SSS-051, plans/20261223_114633_periscope-egui-lldb-frontend.md
+/// Reference: Req: SSS-051, plans/20261231_201952_hover-variable-values.md
+/// Reference: Req: IRS-022, plans/20261231_201952_hover-variable-values.md
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct AppConfig {
     pub toolchain: PathBuf,
     pub last_folder: Option<PathBuf>,
+    pub hover_enabled: bool,
+    pub hover_delay_ms: u32,
+    pub array_span: u32,
+    pub font_size: f32,
+    pub theme: Theme,
+    pub refresh_on_stop: bool,
 }
 
 impl Default for AppConfig {
     fn default() -> Self {
-        Self { toolchain: PathBuf::from(DEFAULT_TOOLCHAIN), last_folder: None }
+        Self {
+            toolchain: PathBuf::from(DEFAULT_TOOLCHAIN),
+            last_folder: None,
+            hover_enabled: true,
+            hover_delay_ms: 250,
+            array_span: 5,
+            font_size: 13.0,
+            theme: Theme::Dark,
+            refresh_on_stop: true,
+        }
     }
 }
 
@@ -181,5 +208,24 @@ mod tests {
         let maps = vec![PathMap { from: "/build/src".into(), to: "/home/me/src".into() }];
         assert_eq!(apply_maps(&maps, "/build/src/main.c"), PathBuf::from("/home/me/src/main.c"));
         assert_eq!(apply_maps(&maps, "/other/main.c"), PathBuf::from("/other/main.c"));
+    }
+
+    /// Purpose: Verify user hover and display keys round-trip and missing keys keep defaults.
+    /// Reference: Req: IRS-022, plans/20261231_201952_hover-variable-values.md
+    /// Reference: Req: SSS-051, plans/20261231_201952_hover-variable-values.md
+    #[test]
+    fn app_config_defaults_and_round_trip() {
+        let d = AppConfig::default();
+        assert!(d.hover_enabled);
+        assert_eq!(d.hover_delay_ms, 250);
+        assert_eq!(d.array_span, 5);
+        assert!(d.refresh_on_stop);
+        let text = toml::to_string_pretty(&d).unwrap();
+        let back: AppConfig = toml::from_str(&text).unwrap();
+        assert_eq!(back.hover_delay_ms, 250);
+        assert_eq!(back.theme, Theme::Dark);
+        let partial: AppConfig = toml::from_str("toolchain = \"/opt/e200-toolchain\"\n").unwrap();
+        assert_eq!(partial.hover_delay_ms, 250);
+        assert!(partial.hover_enabled);
     }
 }
