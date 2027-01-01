@@ -2,7 +2,9 @@
 
 use crate::debugger::{Debugger, State};
 use crate::disasm;
+use super::source::paint_hover_tooltip;
 use eframe::egui::{self, Color32, RichText};
+use std::time::{Duration, Instant};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tab {
@@ -54,6 +56,8 @@ pub struct TabState {
     pub console_input: String,
     pub watch_input: String,
     map_text: Option<(std::path::PathBuf, String)>,
+    hover_key: String,
+    hover_since: Option<Instant>,
 }
 
 /// What the tabs ask the app to do with the source view.
@@ -123,9 +127,24 @@ pub fn ui(tab: Tab, ui: &mut egui::Ui, dbg: &mut Debugger, st: &mut TabState) ->
             mono_text(ui, "mem", &dbg.memory, false);
         }
         Tab::Locals => {
+            let mut hover_expr: Option<String> = None;
             ui.columns(2, |cols| {
                 cols[0].heading("Locals");
-                mono_text(&mut cols[0], "locals", &dbg.locals, false);
+                /* Purpose: One row per local so the pointer can rest on a name.
+                 * Reference: Req: SSS-043, plans/20261231_201952_hover-variable-values.md
+                 * Reference: Req: SSS-046, plans/20261231_201952_hover-variable-values.md */
+                egui::ScrollArea::both().id_salt("locals").auto_shrink(false).show(&mut cols[0], |ui| {
+                    if dbg.locals.trim().is_empty() {
+                        ui.label("No locals.");
+                    }
+                    for line in dbg.locals.lines() {
+                        let name = local_name(line);
+                        let resp = ui.add(egui::Label::new(RichText::new(line).monospace()).sense(egui::Sense::hover()));
+                        if resp.hovered() && !name.is_empty() {
+                            hover_expr = Some(name);
+                        }
+                    }
+                });
                 cols[1].heading("Watch");
                 let mut remove = None;
                 for (i, w) in dbg.settings.watches.iter().enumerate() {
@@ -134,7 +153,12 @@ pub fn ui(tab: Tab, ui: &mut egui::Ui, dbg: &mut Debugger, st: &mut TabState) ->
                             remove = Some(i);
                         }
                         let v = dbg.watch_values.get(i).cloned().unwrap_or_default();
-                        ui.monospace(format!("{w}  →  {v}"));
+                        let resp = ui.add(
+                            egui::Label::new(RichText::new(format!("{w}  →  {v}")).monospace()).sense(egui::Sense::hover()),
+                        );
+                        if resp.hovered() {
+                            hover_expr = Some(w.clone());
+                        }
                     });
                 }
                 if let Some(i) = remove {
@@ -148,6 +172,7 @@ pub fn ui(tab: Tab, ui: &mut egui::Ui, dbg: &mut Debugger, st: &mut TabState) ->
                     }
                 });
             });
+            drive_name_hover(ui, dbg, st, hover_expr);
         }
         Tab::CallStack => {
             egui::ScrollArea::both().id_salt("stack").auto_shrink(false).show(ui, |ui| {
@@ -232,4 +257,39 @@ pub fn ui(tab: Tab, ui: &mut egui::Ui, dbg: &mut Debugger, st: &mut TabState) ->
         }
     }
     action
+}
+
+fn local_name(line: &str) -> String {
+    let left = line.split('=').next().unwrap_or(line).trim();
+    left.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+        .filter(|s| !s.is_empty())
+        .next_back()
+        .unwrap_or(left)
+        .to_string()
+}
+
+/// Purpose: Hold on a Locals or Watch name to inspect it, including an array window.
+/// Reference: Req: SSS-046, plans/20261231_201952_hover-variable-values.md
+fn drive_name_hover(ui: &mut egui::Ui, dbg: &mut Debugger, st: &mut TabState, expr: Option<String>) {
+    let enabled = dbg.config.hover_enabled && dbg.state == State::Stopped;
+    let Some(expr) = expr.filter(|_| enabled) else {
+        st.hover_key.clear();
+        st.hover_since = None;
+        return;
+    };
+    if st.hover_key != expr {
+        st.hover_key = expr.clone();
+        st.hover_since = Some(Instant::now());
+    }
+    let delay = Duration::from_millis(dbg.config.hover_delay_ms as u64);
+    if !st.hover_since.is_some_and(|t| t.elapsed() >= delay) {
+        ui.ctx().request_repaint_after(delay);
+        return;
+    }
+    dbg.inspect(&expr, true, None, dbg.config.array_span);
+    if let Some(h) = dbg.hover.clone() {
+        paint_hover_tooltip(ui.ctx(), &h);
+    } else {
+        ui.ctx().request_repaint();
+    }
 }
