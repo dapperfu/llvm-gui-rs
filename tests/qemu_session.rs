@@ -1,8 +1,8 @@
 //! Integration tests against the real LLDB and QEMU from /opt/e200-toolchain
-//! and the Hello_World_FreeRTOS example. Skipped when either is missing.
+//! and the Hello_World_FreeRTOS example. Skipped when any of them is missing.
 
 use periscope::debugger::{Debugger, State};
-use periscope::settings::AppConfig;
+use periscope::settings::{AppConfig, Target};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -14,8 +14,11 @@ static SERIAL: Mutex<()> = Mutex::new(());
 
 fn setup(port: u16) -> Option<(Debugger, PathBuf, tempfile::TempDir)> {
     let cfg = AppConfig::default();
-    if !cfg.tool("powerpc-unknown-eabi-lldb").exists() || !Path::new(EXAMPLE).exists() {
-        eprintln!("skipped: toolchain or example missing");
+    if !cfg.tool("powerpc-unknown-eabi-lldb").exists()
+        || !cfg.tool(periscope::qemu::BINARY).exists()
+        || !Path::new(EXAMPLE).exists()
+    {
+        eprintln!("skipped: toolchain, QEMU or example missing");
         return None;
     }
     // Work on a copy of the settings file location: point at the example but
@@ -27,6 +30,7 @@ fn setup(port: u16) -> Option<(Debugger, PathBuf, tempfile::TempDir)> {
     let main_c = PathBuf::from(format!("{EXAMPLE}/src/main.c"));
     let s = periscope::settings::ProjectSettings {
         gdb_port: port,
+        target: Target::Qemu,
         ..Default::default()
     };
     s.save(&root).unwrap();
