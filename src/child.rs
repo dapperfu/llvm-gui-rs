@@ -28,7 +28,7 @@ pub fn prepare(cmd: &mut Command) {
 /// Holds a Windows job that kills assigned children when Periscope exits. Empty on Unix.
 pub struct KillJob {
     #[cfg(windows)]
-    handle: windows_sys::Win32::Foundation::HANDLE,
+    handle: *mut std::ffi::c_void,
 }
 
 impl KillJob {
@@ -43,21 +43,16 @@ impl KillJob {
         #[cfg(windows)]
         {
             use std::os::windows::io::AsRawHandle;
-            use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
-            use windows_sys::Win32::System::JobObjects::{
-                AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation,
-                SetInformationJobObject, JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
-            };
             unsafe {
-                let handle = CreateJobObjectW(std::ptr::null(), std::ptr::null());
+                let handle = CreateJobObjectW(std::ptr::null_mut(), std::ptr::null());
                 if handle.is_null() {
                     return Err(std::io::Error::last_os_error());
                 }
-                let mut info: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = std::mem::zeroed();
-                info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+                let mut info: JobObjectExtendedLimitInformation = std::mem::zeroed();
+                info.basic.limit_flags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
                 let ok = SetInformationJobObject(
                     handle,
-                    JobObjectExtendedLimitInformation,
+                    JobObjectExtendedLimitInformationClass,
                     &info as *const _ as *const _,
                     std::mem::size_of_val(&info) as u32,
                 );
@@ -65,7 +60,7 @@ impl KillJob {
                     CloseHandle(handle);
                     return Err(std::io::Error::last_os_error());
                 }
-                if AssignProcessToJobObject(handle, child.as_raw_handle() as HANDLE) == 0 {
+                if AssignProcessToJobObject(handle, child.as_raw_handle()) == 0 {
                     CloseHandle(handle);
                     return Err(std::io::Error::last_os_error());
                 }
@@ -79,7 +74,57 @@ impl KillJob {
 impl Drop for KillJob {
     fn drop(&mut self) {
         unsafe {
-            windows_sys::Win32::Foundation::CloseHandle(self.handle);
+            CloseHandle(self.handle);
         }
     }
+}
+
+#[cfg(windows)]
+const JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE: u32 = 0x0000_2000;
+#[cfg(windows)]
+const JobObjectExtendedLimitInformationClass: i32 = 9;
+
+#[cfg(windows)]
+#[repr(C)]
+struct JobObjectBasicLimitInformation {
+    per_process_user_time_limit: i64,
+    per_job_user_time_limit: i64,
+    limit_flags: u32,
+    minimum_working_set_size: usize,
+    maximum_working_set_size: usize,
+    active_process_limit: u32,
+    affinity: usize,
+    priority_class: u32,
+    scheduling_class: u32,
+}
+
+#[cfg(windows)]
+#[repr(C)]
+struct IoCounters {
+    read_operation_count: u64,
+    write_operation_count: u64,
+    other_operation_count: u64,
+    read_transfer_count: u64,
+    write_transfer_count: u64,
+    other_transfer_count: u64,
+}
+
+#[cfg(windows)]
+#[repr(C)]
+struct JobObjectExtendedLimitInformation {
+    basic: JobObjectBasicLimitInformation,
+    io: IoCounters,
+    process_memory_limit: usize,
+    job_memory_limit: usize,
+    peak_process_memory_used: usize,
+    peak_job_memory_used: usize,
+}
+
+#[cfg(windows)]
+#[link(name = "kernel32")]
+unsafe extern "system" {
+    fn CreateJobObjectW(attrs: *mut std::ffi::c_void, name: *const u16) -> *mut std::ffi::c_void;
+    fn SetInformationJobObject(job: *mut std::ffi::c_void, class: i32, info: *const std::ffi::c_void, len: u32) -> i32;
+    fn AssignProcessToJobObject(job: *mut std::ffi::c_void, process: *mut std::ffi::c_void) -> i32;
+    fn CloseHandle(handle: *mut std::ffi::c_void) -> i32;
 }
