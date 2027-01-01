@@ -1,15 +1,14 @@
 # Periscope
 
 An egui debugger frontend for LLVM's LLDB, for DEVKIT-MPC5744P firmware running
-in the e200 fork of QEMU (`qemu-system-e200 -M devkit-mpc5744p`).
+in the linked e200-rs simulator. QEMU and OpenSDA remain selectable targets.
 
 ![Periscope stopped at a breakpoint](docs/screenshots/overview.png)
 
 - Point it at a build folder: it finds the `.elf`, the `.map` and the sources.
-- **Run** forks QEMU halted with a gdb stub, then attaches through the LLDB SB API.
-- **Session > Connect…** attaches to a QEMU (or any gdb stub) that is already
-  running, at `localhost:1234` by default, and leaves it running. Disconnect
-  detaches without killing it.
+- **Run** starts the in-process e200-rs board halted with a gdb stub, then attaches through the LLDB SB API.
+- **Session > Connect…** attaches to a gdb stub that is already running, at `localhost:1234` by default, and leaves it running. Disconnect detaches without killing it.
+- **QEMU** target: **Run** forks `qemu-system-e200` halted, then attaches the same way.
 - **OpenSDA** target: pick a connected probe from the refreshable dropdown, then
   **Run** debugs the board through `opensda-server`, and **Flash** erases and
   programs the selected ELF with `opensda flash --verify`.
@@ -19,8 +18,8 @@ in the e200 fork of QEMU (`qemu-system-e200 -M devkit-mpc5744p`).
 - Hold the pointer on a source, Locals or Watch name while stopped to see its value.
   An array name shows a window of `name[i]` neighbours, with the centre index highlighted.
 - Tabs: disassembly (VLE through llvm-objdump), registers, memory, locals and
-  watches, call stack, breakpoints, LLDB console, target output (QEMU, GDB server, flash), linker map.
-- Breakpoints, the connect target, QEMU arguments, path maps and watches are saved
+  watches, call stack, breakpoints, LLDB console, target output (e200-rs UART, QEMU, GDB server, flash), linker map.
+- Breakpoints, the connect target, the gdb port, the selected target, QEMU arguments, path maps and watches are saved
   in `.periscope.toml` in the build folder. Hover, font, theme, toolchain and refresh
   options are saved in the user configuration.
 
@@ -31,11 +30,19 @@ cargo build --release
 target/release/periscope /projects/DEVKIT-MPC5744P-Examples/examples/basics/Hello_World_FreeRTOS
 ```
 
-Requires the e200 toolchain with `liblldb`, the LLDB Python bindings,
+The default Run path needs the e200 toolchain with `liblldb`, the LLDB Python bindings,
 `powerpc-unknown-eabi-llvm-objdump`, `powerpc-unknown-eabi-llvm-objcopy`,
-`qemu-system-e200`, `opensda` and `opensda-server`, plus Python.
+`opensda` and `opensda-server`, plus Python. The e200-rs simulator is linked into the
+`periscope` binary. `qemu-system-e200` is required only for the optional QEMU target.
 Those tools are looked up in `/opt/e200-toolchain` on Linux and
 `C:\e200-toolchain` on Windows, even when those folders are not on `PATH`.
+
+Cargo fetches the pinned e200-rs crates from `https://github.com/dapperfu/e200-rs`.
+To build against a sister checkout at `../qemu/e200-rs`, copy `.cargo/config.toml.example`
+to `.cargo/config.toml`. That file is not committed. The sister crates must match the
+pinned package version, or Cargo will keep using the git revision.
+
+e200-rs is linked under the Boilermaker License. Keep that notice with binary distributions.
 
 ## Package
 
@@ -58,7 +65,8 @@ newest two releases of each type.
 ## Test
 
 ```sh
-cargo test                     # unit tests, plus QEMU integration tests when the toolchain is present
+cargo test                     # unit tests, plus e200-rs integration tests when the toolchain is present
+cargo test --test qemu_session # optional QEMU coverage when qemu-system-e200 is present
 cargo test --test board_session --test helloworld2_hil   # DEVKIT HIL when a probe is connected
 tests/test_deb_name.sh         # package filename rules
 tests/test_releases_to_drop.sh # keep two releases of each type
