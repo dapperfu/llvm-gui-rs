@@ -1,23 +1,9 @@
 #!/bin/sh
-# Print the package filename for the git checkout in $1 (default: .):
-#   periscope_<YYYYMMDDHHMMSS>.<commit12>[.+dirty].deb
-# The time is HEAD's committer date in UTC. Fails without git metadata.
+# Print the Debian package filename for the git checkout in $1 (default: .).
 #
-# Purpose: One place that names the package, used by build-deb.sh and the tests.
-# Reference: Req: SSS-071, plans/20261223_114633_periscope-egui-lldb-frontend.md
+# Purpose: Keep the existing Debian name command, and take the name from pkg-name.sh.
+# Rationale: One implementation owns the Git provenance rule for both platforms.
+# Reference: Req: SSS-071, plans/20261231_202833_github-actions-deb-and-windows-exe.md
 set -eu
-repo=${1:-.}
-name=${PACKAGE_NAME:-periscope}
-
-if ! git -C "$repo" rev-parse --verify -q HEAD >/dev/null 2>&1; then
-    echo "deb-name: no git metadata in $repo" >&2
-    exit 1
-fi
-
-stamp=$(TZ=UTC0 git -C "$repo" log -1 --format=%cd --date=format-local:%Y%m%d%H%M%S HEAD)
-commit=$(git -C "$repo" rev-parse HEAD | cut -c1-12)
-dirty=
-if [ -n "$(git -C "$repo" status --porcelain --ignore-submodules=none)" ]; then
-    dirty=.+dirty
-fi
-echo "${name}_${stamp}.${commit}${dirty}.deb"
+root=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
+exec "$root/pkg-name.sh" deb "${1:-.}"
