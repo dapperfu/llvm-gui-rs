@@ -287,7 +287,7 @@ fn drive_name_hover(ui: &mut egui::Ui, dbg: &mut Debugger, st: &mut TabState, ex
         return;
     }
     dbg.inspect(&expr, true, None, dbg.config.array_span);
-    if let Some(h) = dbg.hover.clone() {
+    if let Some(h) = dbg.hover.clone().filter(|h| h.expr == expr) {
         paint_hover_tooltip(ui.ctx(), &h);
     } else {
         ui.ctx().request_repaint();
