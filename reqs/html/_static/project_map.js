@@ -7,7 +7,7 @@ window.StrictDoc.project.map = {
 
   {"_LINK":"None-Periscope-System-Requirements" },
 
-  {"_LINK":"77d45ead91a2467891874e770894613a" },
+  {"_LINK":"f69e5e5a85244cb99f2327b724d0c765" },
 
   {"UID":"SRS-001","_LINK":"SRS-001" },
 
@@ -41,13 +41,17 @@ window.StrictDoc.project.map = {
 
   {"UID":"SRS-017","_LINK":"SRS-017" },
 
-  {"UID":"SRS-018","_LINK":"SRS-018" }, ],
+  {"UID":"SRS-018","_LINK":"SRS-018" },
+
+  {"UID":"SRS-019","_LINK":"SRS-019" },
+
+  {"UID":"SRS-020","_LINK":"SRS-020" }, ],
  "sss/SSS.sdoc.html": [
 
 
   {"_LINK":"None-Periscope-Software-Requirements" },
 
-  {"_LINK":"e0c41ce6a9e04193ba4f33f271897f82" },
+  {"_LINK":"f210cbed338d440898219c86840a6a76" },
 
   {"_LINK":"1-Build-folder" },
 
@@ -145,13 +149,19 @@ window.StrictDoc.project.map = {
 
   {"UID":"SSS-070","_LINK":"SSS-070" },
 
-  {"UID":"SSS-071","_LINK":"SSS-071" }, ],
+  {"UID":"SSS-071","_LINK":"SSS-071" },
+
+  {"UID":"SSS-072","_LINK":"SSS-072" },
+
+  {"UID":"SSS-073","_LINK":"SSS-073" },
+
+  {"UID":"SSS-074","_LINK":"SSS-074" }, ],
  "irs/IRS.sdoc.html": [
 
 
   {"_LINK":"None-Periscope-Interface-Requirements" },
 
-  {"_LINK":"79111e1c55f34042bf231dab156d969f" },
+  {"_LINK":"765a3912769248c4995b3f3afbabd318" },
 
   {"UID":"IRS-001","_LINK":"IRS-001" },
 
@@ -183,7 +193,7 @@ window.StrictDoc.project.map = {
 
   {"_LINK":"None-Periscope-Test-Plan" },
 
-  {"_LINK":"62ce67a756b04ed98d0e91e493da9a98" },
+  {"_LINK":"802c6b2ac9ee4b53ac4db173e2f168b5" },
 
   {"UID":"TP-001","_LINK":"TP-001" },
 
