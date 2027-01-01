@@ -18,7 +18,9 @@
   <h1>Usage</h1>
 
   <h2>1. Open a build folder</h2>
-  <pre><code>/opt/e200-toolchain/bin/periscope /projects/DEVKIT-MPC5744P-Examples/examples/basics/Hello_World_FreeRTOS</code></pre>
+  <pre><code>/opt/e200-toolchain/bin/periscope /projects/DEVKIT-MPC5744P-Examples/examples/basics/Hello_World_FreeRTOS
+C:\e200-toolchain\bin\periscope.exe C:\work\Hello_World_FreeRTOS</code></pre>
+  <p>The e200 tools are read from <code>/opt/e200-toolchain</code> on Linux and <code>C:\e200-toolchain</code> on Windows, even when those folders are not on <code>PATH</code>. Change the toolchain directory in Settings if it was installed somewhere else.</p>
   <p>You can also start it with no argument and use <b>Open build folder…</b>. Periscope reopens the last folder you used. It picks the ELF named after the folder, or else the newest ELF, and you can switch ELFs from the toolbar. It finds the <code>.map</code> file with the same name and lists the sources on the left. Once LLDB has loaded the ELF, the status bar says <b>LOADED</b>.</p>
 
   <h2>2. Or attach to a running session</h2>
