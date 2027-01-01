@@ -3,7 +3,7 @@
 
 use crate::disasm;
 use crate::lldb::parse::Frame;
-use crate::lldb::session::{Event, ProcessEvent, Reply, Session};
+use crate::lldb::session::{ArrayItem, Event, InspectChild, ProcessEvent, Reply, Session};
 use crate::opensda::{self, BoardConfig, FlashEvent, Probe, Server};
 use crate::project::{self, Project};
 use crate::qemu::{self, Qemu, QemuConfig};
@@ -53,6 +53,20 @@ enum Kind {
     Watch(usize),
     Memory,
     Console,
+    Inspect,
+}
+
+/// Cached result of the last hover inspect, for the source and Locals tooltips.
+#[derive(Debug, Clone, Default)]
+pub struct HoverValue {
+    pub expr: String,
+    pub ok: bool,
+    pub text: String,
+    pub type_name: String,
+    pub value: String,
+    pub kind: String,
+    pub items: Vec<ArrayItem>,
+    pub children: Vec<InspectChild>,
 }
 
 pub struct Debugger {
@@ -89,6 +103,13 @@ pub struct Debugger {
     flash_job: Option<Receiver<FlashEvent>>,
     /// Bumped on every stop so the UI can scroll to the new location once.
     pub stop_count: u64,
+    /// Last hover inspect, if any.
+    pub hover: Option<HoverValue>,
+    /// When false, a stop still updates frames and registers but leaves locals and watches.
+    /// Reference: Req: SSS-053, plans/20261231_201952_hover-variable-values.md
+    pub refresh_on_stop: bool,
+    inspect_id: Option<u64>,
+    inspect_key: String,
 }
 
 fn push_capped(v: &mut Vec<String>, line: String) {
@@ -131,6 +152,10 @@ impl Debugger {
             probes: Vec::new(),
             server: None,
             flash_job: None,
+            hover: None,
+            refresh_on_stop: true,
+            inspect_id: None,
+            inspect_key: String::new(),
         }
     }
 
@@ -142,16 +167,20 @@ impl Debugger {
     /// Rationale: Request ids replace command-echo framing, so a result is complete when the worker replies.
     /// Reference: Req: IRS-002, plans/20261225_193609_board-hil-dual-servers.md
     /// Reference: Req: SSS-020, plans/20261225_193609_board-hil-dual-servers.md
-    fn request(&mut self, body: serde_json::Value, kind: Kind) {
+    fn request(&mut self, body: serde_json::Value, kind: Kind) -> Option<u64> {
         let Some(s) = self.session.as_mut() else {
             self.status = "LLDB is not running".into();
-            return;
+            return None;
         };
         match s.request(body) {
             Ok(id) => {
                 self.pending.insert(id, kind);
+                Some(id)
             }
-            Err(e) => self.fail(format!("LLDB: {e}")),
+            Err(e) => {
+                self.fail(format!("LLDB: {e}"));
+                None
+            }
         }
     }
 
@@ -472,6 +501,9 @@ impl Debugger {
         self.connect_retry_at = None;
         self.frames.clear();
         self.location = None;
+        self.hover = None;
+        self.inspect_id = None;
+        self.inspect_key.clear();
         if self.session.is_some() && self.state != State::NoProject {
             self.state = State::Loaded;
             self.status = "Loaded".into();
@@ -483,7 +515,9 @@ impl Debugger {
     /// Reference: Req: SSS-021, plans/20261223_114633_periscope-egui-lldb-frontend.md
     pub fn continue_(&mut self) {
         match self.state {
-            State::Stopped => self.request(serde_json::json!({"op": "continue"}), Kind::Quiet),
+            State::Stopped => {
+                self.request(serde_json::json!({"op": "continue"}), Kind::Quiet);
+            }
             State::Loaded | State::Exited => self.run(),
             _ => {}
         }
@@ -570,13 +604,43 @@ impl Debugger {
         }
     }
 
+    /// Purpose: Ask the worker for the value or array window under the pointer.
+    /// Rationale: One in-flight inspect is enough; a new key replaces the cached tooltip when the reply arrives.
+    /// Reference: Req: SSS-034, plans/20261231_201952_hover-variable-values.md
+    /// Reference: Req: SSS-046, plans/20261231_201952_hover-variable-values.md
+    /// Reference: Req: IRS-021, plans/20261231_201952_hover-variable-values.md
+    pub fn inspect(&mut self, expr: &str, array: bool, index_expr: Option<&str>, span: u32) {
+        if self.state != State::Stopped || expr.trim().is_empty() {
+            return;
+        }
+        let key = format!("{expr}|{array}|{}|{span}", index_expr.unwrap_or(""));
+        if self.inspect_key == key && (self.hover.as_ref().is_some_and(|h| h.expr == expr) || self.inspect_id.is_some()) {
+            return;
+        }
+        self.inspect_key = key;
+        let mut body = serde_json::json!({"op": "inspect", "expr": expr, "array": array, "span": span});
+        if let Some(ix) = index_expr {
+            body["index_expr"] = serde_json::json!(ix);
+        }
+        self.inspect_id = self.request(body, Kind::Inspect);
+    }
+
+    pub fn clear_hover(&mut self) {
+        self.hover = None;
+        self.inspect_key.clear();
+    }
+
     /// Purpose: Refresh every tab after a stop.
     /// Reference: Req: SSS-023, plans/20261223_114633_periscope-egui-lldb-frontend.md
     /// Reference: Req: SSS-041, plans/20261223_114633_periscope-egui-lldb-frontend.md
     /// Reference: Req: SSS-043, plans/20261223_114633_periscope-egui-lldb-frontend.md
     fn refresh(&mut self) {
+        self.hover = None;
+        self.inspect_key.clear();
         self.request(serde_json::json!({"op": "snapshot"}), Kind::Backtrace);
-        self.refresh_watches();
+        if self.refresh_on_stop {
+            self.refresh_watches();
+        }
         self.read_memory();
     }
 
@@ -602,7 +666,7 @@ impl Debugger {
         let err = data.error.clone().filter(|e| !e.is_empty()).unwrap_or_else(|| {
             if ok { String::new() } else { text.clone() }
         });
-        let quiet_errors = matches!(kind, Kind::Watch(_) | Kind::Memory);
+        let quiet_errors = matches!(kind, Kind::Watch(_) | Kind::Memory | Kind::Inspect);
         match kind {
             Kind::Connect => {
                 let limit = if self.server.is_some() { BOARD_CONNECT_TIMEOUT } else { CONNECT_TIMEOUT };
@@ -656,8 +720,10 @@ impl Debugger {
                 if let Some(r) = data.registers.clone() {
                     self.registers = r;
                 }
-                if let Some(l) = data.locals.clone() {
-                    self.locals = l;
+                if self.refresh_on_stop {
+                    if let Some(l) = data.locals.clone() {
+                        self.locals = l;
+                    }
                 }
                 self.show_frame(0);
             }
@@ -672,6 +738,21 @@ impl Debugger {
                 if let Some(v) = self.watch_values.get_mut(i) {
                     *v = text.trim().to_string();
                 }
+            }
+            Kind::Inspect => {
+                /* Purpose: Keep the hover tooltip even when evaluation fails, without changing the status bar.
+                 * Reference: Req: SSS-034, plans/20261231_201952_hover-variable-values.md */
+                self.inspect_id = None;
+                self.hover = Some(HoverValue {
+                    expr: data.expr.clone().unwrap_or_default(),
+                    ok,
+                    text: if ok { text } else { err.clone() },
+                    type_name: data.type_name.clone().unwrap_or_default(),
+                    value: data.value.clone().unwrap_or_default(),
+                    kind: data.kind.clone().unwrap_or_else(|| "scalar".into()),
+                    items: data.items.clone(),
+                    children: data.children.clone(),
+                });
             }
             Kind::Memory => self.memory = text,
             Kind::Console => {
