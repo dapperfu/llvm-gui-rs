@@ -3,6 +3,7 @@
 
 pub mod debugger;
 pub mod disasm;
+pub mod hover;
 pub mod lldb;
 pub mod opensda;
 pub mod project;
