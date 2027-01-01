@@ -202,6 +202,8 @@ class Worker:
             return self._snapshot()
         if op == "evaluate":
             return self._evaluate(req["expr"])
+        if op == "inspect":
+            return self._inspect(req)
         if op == "memory":
             return self._memory(req["expr"], int(req["count"]))
         if op == "command":
@@ -237,7 +239,7 @@ class Worker:
                     reg = group.GetChildAtIndex(i)
                     registers.append("{} = {}".format(reg.GetName(), reg.GetValue() or ""))
             for var in frame.GetVariables(True, True, False, True):
-                locals_.append("{} = {}".format(var.GetName(), var.GetValue() or var.GetSummary() or ""))
+                locals_.append(self._local_line(var))
         return {
             "ok": True,
             "frames": frames,
@@ -245,19 +247,167 @@ class Worker:
             "locals": "\n".join(locals_),
         }
 
-    def _evaluate(self, expr):
+    def _eval_options(self):
+        opts = lldb.SBExpressionOptions()
+        opts.SetIgnoreBreakpoints(True)
+        opts.SetTryAllThreads(False)
+        opts.SetTrapExceptions(False)
+        opts.SetTimeoutInMicroSeconds(500000)
+        if hasattr(opts, "SetAllowSideEffects"):
+            opts.SetAllowSideEffects(False)
+        return opts
+
+    def _eval_value(self, expr):
         frame = self._frame()
+        opts = self._eval_options()
         if frame and frame.IsValid():
-            value = frame.EvaluateExpression(expr)
-        elif self.target and self.target.IsValid():
-            value = self.target.EvaluateExpression(expr)
-        else:
+            return frame.EvaluateExpression(expr, opts)
+        if self.target and self.target.IsValid():
+            return self.target.EvaluateExpression(expr, opts)
+        return None
+
+    def _value_text(self, value):
+        if value is None or not value.IsValid():
+            return ""
+        return value.GetValue() or value.GetSummary() or ""
+
+    def _kind(self, value):
+        typ = value.GetType()
+        if typ and typ.IsValid():
+            if typ.IsArrayType():
+                return "array"
+            if typ.IsPointerType():
+                return "pointer"
+            name = typ.GetCanonicalType().GetName() or ""
+            if value.GetNumChildren() > 0 and not typ.IsPointerType():
+                basic = typ.GetCanonicalType().GetBasicType()
+                if basic == lldb.eBasicTypeInvalid:
+                    return "struct"
+        if value.GetNumChildren() > 0 and (value.MightHaveChildren() or value.GetType().IsArrayType()):
+            return "array" if value.GetType().IsArrayType() else "struct"
+        return "scalar"
+
+    def _local_line(self, var):
+        name = var.GetName() or ""
+        if self._kind(var) == "array":
+            return "{} = array[{}]".format(name, var.GetNumChildren())
+        return "{} = {}".format(name, self._value_text(var))
+
+    def _evaluate(self, expr):
+        value = self._eval_value(expr)
+        if value is None:
             return {"ok": False, "error": "no target"}
         err = value.GetError()
         if err.Fail():
             return {"ok": False, "error": self._error(err), "text": self._error(err)}
-        text = "{} = {}".format(expr, value.GetValue() or value.GetSummary() or "")
+        text = "{} = {}".format(expr, self._value_text(value))
         return {"ok": True, "text": text, "value": value.GetValue()}
+
+    # Purpose: Evaluate a hover expression and, for an array name, return a window of indexed elements.
+    # Rationale: Hover must not run inferior calls, and arrays are shown as name[i] rather than a pointer dump.
+    # Reference: Req: IRS-021, plans/20261231_201952_hover-variable-values.md
+    # Reference: Req: SSS-034, plans/20261231_201952_hover-variable-values.md
+    def _inspect(self, req):
+        expr = req.get("expr") or ""
+        span = int(req.get("span") or 5)
+        want_array = bool(req.get("array"))
+        value = self._eval_value(expr)
+        if value is None:
+            return {"ok": False, "error": "no target", "text": "no target"}
+        err = value.GetError()
+        if err.Fail():
+            msg = self._error(err)
+            return {"ok": False, "error": msg, "text": msg, "expr": expr}
+        kind = self._kind(value)
+        typ = value.GetType().GetName() if value.GetType() else ""
+        text_val = self._value_text(value)
+        summary = value.GetSummary() or ""
+        reply = {
+            "ok": True,
+            "expr": expr,
+            "type": typ or "",
+            "value": text_val,
+            "summary": summary,
+            "kind": kind,
+            "text": "{} = {}".format(expr, text_val),
+        }
+        if kind == "array" and want_array:
+            length = value.GetNumChildren()
+            has_index = req.get("index") is not None or bool(req.get("index_expr"))
+            center = 0
+            if req.get("index") is not None:
+                center = int(req["index"])
+            elif req.get("index_expr"):
+                iv = self._eval_value(str(req["index_expr"]))
+                if iv is None or iv.GetError().Fail():
+                    msg = self._error(iv.GetError()) if iv is not None else "no target"
+                    return {"ok": False, "error": msg, "text": msg, "expr": expr}
+                try:
+                    center = int(iv.GetValueAsSigned())
+                except Exception:
+                    try:
+                        center = int(self._value_text(iv), 0)
+                    except ValueError:
+                        return {"ok": False, "error": "cannot read index {}".format(req["index_expr"]), "text": "cannot read index"}
+            if length <= 0:
+                reply["length"] = 0
+                reply["items"] = []
+                return reply
+            if has_index:
+                if center < 0:
+                    center = 0
+                if center >= length:
+                    center = length - 1
+                start = max(0, center - span)
+                end = min(length, center + span + 1)
+                highlight = center
+            else:
+                start = 0
+                end = min(length, span * 2 + 1)
+                highlight = None
+            items = []
+            for i in range(start, end):
+                child = value.GetChildAtIndex(i)
+                items.append({
+                    "index": i,
+                    "value": self._value_text(child),
+                    "highlight": highlight is not None and i == highlight,
+                })
+            reply["length"] = length
+            reply["center"] = highlight
+            reply["items"] = items
+            reply["text"] = "{} = array[{}]".format(expr, length)
+            return reply
+        children = []
+        n = min(value.GetNumChildren(), 8)
+        if kind in ("struct", "pointer") and n > 0:
+            if kind == "pointer":
+                deref = value.Dereference()
+                if deref and deref.IsValid() and not deref.GetError().Fail():
+                    children.append({
+                        "name": "*{}".format(expr),
+                        "type": deref.GetType().GetName() if deref.GetType() else "",
+                        "value": self._value_text(deref),
+                    })
+                    n = min(deref.GetNumChildren(), 7)
+                    for i in range(n):
+                        ch = deref.GetChildAtIndex(i)
+                        children.append({
+                            "name": ch.GetName() or "[{}]".format(i),
+                            "type": ch.GetType().GetName() if ch.GetType() else "",
+                            "value": self._value_text(ch),
+                        })
+                reply["children"] = children
+                return reply
+            for i in range(n):
+                ch = value.GetChildAtIndex(i)
+                children.append({
+                    "name": ch.GetName() or "[{}]".format(i),
+                    "type": ch.GetType().GetName() if ch.GetType() else "",
+                    "value": self._value_text(ch),
+                })
+        reply["children"] = children
+        return reply
 
     def _memory(self, expr, count):
         addr = None
