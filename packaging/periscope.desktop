@@ -2,7 +2,7 @@
 Type=Application
 Name=Periscope
 GenericName=Debugger
-Comment=LLDB frontend for DEVKIT-MPC5744P firmware in the e200 QEMU
+Comment=LLDB frontend for DEVKIT-MPC5744P firmware in the e200-rs simulator
 Exec=/opt/e200-toolchain/bin/periscope %f
 Icon=utilities-terminal
 Terminal=false
