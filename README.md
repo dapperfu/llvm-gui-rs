@@ -14,11 +14,15 @@ in the e200 fork of QEMU (`qemu-system-e200 -M devkit-mpc5744p`).
   **Run** debugs the board through `opensda-server`, and **Flash** erases and
   programs the selected ELF with `opensda flash --verify`.
 - Keys: <kbd>F5</kbd> continue, <kbd>Shift+F5</kbd> stop, <kbd>F9</kbd> breakpoint,
-  <kbd>F10</kbd> over, <kbd>F11</kbd> into, <kbd>Shift+F11</kbd> out, <kbd>F12</kbd> instruction step.
+  <kbd>F10</kbd> over, <kbd>F11</kbd> into, <kbd>Shift+F11</kbd> out, <kbd>F12</kbd> instruction step,
+  <kbd>Ctrl+,</kbd> Settings.
+- Hold the pointer on a source, Locals or Watch name while stopped to see its value.
+  An array name shows a window of `name[i]` neighbours, with the centre index highlighted.
 - Tabs: disassembly (VLE through llvm-objdump), registers, memory, locals and
   watches, call stack, breakpoints, LLDB console, target output (QEMU, GDB server, flash), linker map.
 - Breakpoints, the connect target, QEMU arguments, path maps and watches are saved
-  in `.periscope.toml` in the build folder.
+  in `.periscope.toml` in the build folder. Hover, font, theme, toolchain and refresh
+  options are saved in the user configuration.
 
 ## Build and run
 
