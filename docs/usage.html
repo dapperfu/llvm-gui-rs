@@ -51,7 +51,11 @@
     <tr><td><kbd>F11</kbd></td><td>Step into</td><td><code>SBThread.StepInto</code></td></tr>
     <tr><td><kbd>Shift</kbd>+<kbd>F11</kbd></td><td>Step out</td><td><code>SBThread.StepOut</code></td></tr>
     <tr><td><kbd>F12</kbd></td><td>Step one instruction</td><td><code>SBThread.StepInstruction</code></td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>,</kbd></td><td>Open Settings</td><td>User configuration</td></tr>
   </table>
+
+  <h2>Hover values</h2>
+  <p>While the target is stopped, hold the pointer on a name in the source view or on a Locals or Watch row. After the hover delay (250&nbsp;ms by default) Periscope shows the value. Hold on an array name to see a window of <code>name[i]</code> elements: the first eleven when there is no subscript, or five either side of <code>i</code> when the source is <code>name[i]</code>, with that centre row highlighted. Turn mouse-over off, or change the delay and array span, in <b>Settings</b>.</p>
 
   <h2>Tabs</h2>
   <table>
@@ -59,7 +63,7 @@
     <tr><td>Disassembly</td><td><code>llvm-objdump -d -S</code> of the current function, with the PC highlighted</td></tr>
     <tr><td>Registers</td><td>General registers from <code>SBFrame</code>, refreshed on every stop</td></tr>
     <tr><td>Memory</td><td><code>SBProcess.ReadMemory</code> of an address or expression, for example <code>$r1</code> or <code>&amp;ucHeap</code></td></tr>
-    <tr><td>Locals / Watch</td><td><code>SBFrame.GetVariables</code>, plus watch expressions evaluated with <code>EvaluateExpression</code></td></tr>
+    <tr><td>Locals / Watch</td><td>One row per <code>SBFrame</code> variable, plus watch expressions evaluated with <code>EvaluateExpression</code>. Hold on a name for the value tooltip.</td></tr>
     <tr><td>Call Stack</td><td>Frames from <code>SBThread</code>; click a frame to select it and open its source</td></tr>
     <tr><td>Breakpoints</td><td>Every breakpoint; click one to open it</td></tr>
     <tr><td>LLDB Console</td><td>Typed commands run through <code>HandleCommand</code>; worker errors also appear here</td></tr>
@@ -89,7 +93,7 @@ line = 160
 from = "/build/in/container"
 to = "/projects/DEVKIT-MPC5744P-Examples"</code></pre>
   <p class="note">If the ELF was built at a different path (for example in a container), add a path map under <b>Session settings</b>. It is passed to LLDB as <code>target.source-map</code>. Without it, breakpoints set by clicking a line will not resolve.</p>
-  <p>The toolchain directory (default <code>/opt/e200-toolchain</code>) and the last folder are saved in <code>~/.config/periscope/config.toml</code>.</p>
+  <p>The toolchain directory (default <code>/opt/e200-toolchain</code>), the last folder, mouse-over, hover delay, array span, monospace font size, theme, and refresh-on-stop are saved in <code>~/.config/periscope/config.toml</code>. Open <b>Session &gt; Settings…</b> or press <kbd>Ctrl</kbd>+<kbd>,</kbd> to change them.</p>
 
   <h2>Regenerating the docs</h2>
   <pre><code>scripts/gen-reqs-html.sh      # StrictDoc → reqs/html
