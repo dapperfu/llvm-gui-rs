@@ -14,11 +14,12 @@ if [ -z "$prefix" ]; then
     exit 1
 fi
 
-# jq is on the GitHub Ubuntu runner. KEEP newest matching tags stay.
-jq -r --arg prefix "$prefix" --argjson keep "$keep" '
-  [.[] | select(.tagName | startswith($prefix))]
-  | sort_by(.publishedAt)
-  | reverse
-  | .[$keep:]
-  | .[].tagName
-'
+python3 -c '
+import json, sys
+prefix, keep = sys.argv[1], int(sys.argv[2])
+rows = json.load(sys.stdin)
+matched = [r for r in rows if str(r.get("tagName", "")).startswith(prefix)]
+matched.sort(key=lambda r: r.get("publishedAt", ""), reverse=True)
+for row in matched[keep:]:
+    print(row["tagName"])
+' "$prefix" "$keep"
